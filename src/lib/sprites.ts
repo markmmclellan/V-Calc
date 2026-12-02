@@ -7,6 +7,7 @@ const SD = 'https://play.pokemonshowdown.com/sprites';
 function showdownId(species: string): string {
   if (species === 'Aegislash-Shield') return 'aegislash';
   if (species === 'Aegislash-Blade') return 'aegislash-blade';
+  if (species === 'Greninja-Bond') return 'greninja'; // Battle Bond Greninja looks like the regular one
   // the Champions data has no base species for these, so the generic rule would squash the hyphen
   if (species === 'Floette-Eternal') return 'floette-eternal';
   if (species === 'Floette-Mega') return 'floette-mega';
@@ -27,6 +28,8 @@ const LOCAL_ANIMATED = new Set([
   'greninja-mega', 'hawlucha-mega', 'lucario-megaz', 'malamar-mega', 'meowstic-fmega', 'meowstic-mmega',
   'pyroar-mega', 'raichu-megax', 'raichu-megay', 'scolipede-mega', 'scovillain-mega', 'scrafty-mega',
   'staraptor-mega',
+  // Regulation M-D: no Champions animation archived yet, so these are the Legends: Z-A ones
+  'heatran-mega', 'tatsugiri-curlymega', 'tatsugiri-droopymega', 'tatsugiri-stretchymega',
 ]);
 
 /**

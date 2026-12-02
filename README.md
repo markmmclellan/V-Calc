@@ -142,6 +142,7 @@ src/
 scripts/
   scrape.mjs              op.gg scraper (also used by the Refresh endpoint)
   gen-kochance.mjs        regenerates src/lib/vendor/kochance.js
+  gen-champions.mjs       regenerates src/lib/vendor/champions.js (damage rules + Regulation M-D)
   *-test.mjs              developer checks, run with `npx tsx scripts/<name>.mjs`
 public/data/champions.json  scraped data
 ```
@@ -153,6 +154,20 @@ is a generated copy of that code (MIT licensed) with hooks for effects the libra
 binding, Mimikyu's Disguise) and a fix so Gravity and Iron Ball ground Pokémon for Spikes. **After upgrading `@smogon/calc`, run
 `node scripts/gen-kochance.mjs`** to regenerate it, then re-run the checks in `scripts/`.
 
+### Regulation M-D (until @smogon/calc catches up)
+
+M-D (Dec 2 2026 - Mar 3 2027) went live before `@smogon/calc` had it. Two pieces fill the gap, both taken from Pokémon
+Showdown's own Champions implementation:
+
+- `src/lib/regmd.ts` adds the 24 new Pokémon (plus Mega Heatran, Mega Tatsugiri and Mega Latias / Latios), the new items
+  (Choice Band, Choice Specs, Assault Vest, Weakness Policy, Mirror Herb, Flame / Toxic / Adrenaline Orb and the four
+  Mega Stones), the moves they bring, and their full ability lists, on top of the library's Champions data. Anything
+  the library already has wins, so it does nothing once the library updates.
+- `src/lib/vendor/champions.js` is a generated copy of the library's Champions damage rules with the effects those
+  need: Choice Band / Specs, Assault Vest, Toxic Boost (x2 in Champions), Transistor, Dragon's Maw, Slow Start and
+  Download. **After upgrading `@smogon/calc`, run `node scripts/gen-champions.mjs`**; `npx tsx scripts/regmd-test.mjs`
+  checks all of it.
+
 ## Known limits
 
 - Quick Claw, Custap Berry and abilities that react mid-turn are not modeled in turn order.
@@ -160,6 +175,8 @@ binding, Mimikyu's Disguise) and a fix so Gravity and Iron Ball ground Pokémon 
   broken form). Other "survive the first hit" effects (Sturdy, Focus Sash) are not modeled in the KO text.
 - The negative-priority moves in `src/lib/speed.ts` (Trick Room, Dragon Tail, Counter and similar) are entered by hand
   because the calc's move data only lists positive priority. `scripts/reference-test.mjs` checks them against Smogon's data.
+- M-D: Mega Heatran keeping a Flash Fire boost from before it Mega Evolved isn't modeled, and Mega Heatran and Mega
+  Tatsugiri use their Legends: Z-A animations until Champions ones are archived.
 - Mega usage on op.gg is recorded on the base Pokémon's page, so a Mega's usage numbers are approximate.
 - The scraper depends on op.gg's page format. If op.gg redesigns the site, the scraper (and Refresh) will need updating;
   the data already on disk keeps working.

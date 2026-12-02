@@ -1,7 +1,9 @@
 import { calcStat, Generations, Move, NATURES, toID } from '@smogon/calc';
+import { withRegMD } from './regmd';
 
 // Generation 0 is @smogon/calc's native Pokemon Champions ruleset: Champions move data, level 50, Stat Points.
-export const gen = Generations.get(0);
+// Regulation M-D's new Pokémon, items and moves are added on top until the library has them (see regmd.ts).
+export const gen = withRegMD(Generations.get(0));
 
 export type StatKey = 'hp' | 'atk' | 'def' | 'spa' | 'spd' | 'spe';
 export const STAT_KEYS: StatKey[] = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];

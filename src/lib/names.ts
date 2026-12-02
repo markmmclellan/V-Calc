@@ -15,6 +15,11 @@ const OVERRIDES: Record<string, string> = {
   'gourgeist-average': 'Gourgeist',
   'squawkabilly-green-plumage': 'Squawkabilly',
   'squawkabilly-yellow-plumage': 'Squawkabilly-Yellow',
+  'greninja-battle-bond': 'Greninja-Bond',
+  'tatsugiri-curly': 'Tatsugiri',
+  'mega-tatsugiri-curly': 'Tatsugiri-Curly-Mega',
+  'mega-tatsugiri-droopy': 'Tatsugiri-Droopy-Mega',
+  'mega-tatsugiri-stretchy': 'Tatsugiri-Stretchy-Mega',
 };
 
 /**

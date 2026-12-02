@@ -1,6 +1,7 @@
-import { calculate, Field, Move, Pokemon, toID } from '@smogon/calc';
+import { Field, Move, Pokemon, toID } from '@smogon/calc';
 import { calcStats, gen, LEVEL, STAT_KEYS, type PokemonSet } from './model';
 import { getKOChance } from './vendor/kochance';
+import { calculateChampions } from './vendor/champions';
 
 export type Weather = '' | 'Sun' | 'Rain' | 'Sand' | 'Snow' | 'Harsh Sunshine' | 'Heavy Rain' | 'Strong Winds';
 export type Terrain = '' | 'Electric' | 'Grassy' | 'Misty' | 'Psychic';
@@ -317,7 +318,8 @@ export function calcMove(
     const targets = field.gameType === 'Doubles' ? spreadTargets(move, onField(defenderSide), onField(attackerSide) - 1) : null;
     if (targets !== null && targets < 2) move = new SingleTargetMove(gen, moveName, { isCrit: crit, ...(overrides ? { overrides } : {}) });
     if (move.category === 'Status') return { ...empty, category: 'Status', type: move.type };
-    const result = calculate(gen, a, d, move, buildField(field, reversed));
+    // The library's Champions rules plus Regulation M-D's items and abilities (scripts/gen-champions.mjs)
+    const result = calculateChampions(gen, a.clone(), d.clone(), move.clone(), buildField(field, reversed).clone());
     const [min, max] = result.range();
     const hp = d.maxHP();
     if (max === 0) {

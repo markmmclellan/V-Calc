@@ -16,6 +16,7 @@ import TeamSide, { focusSlot, onFieldCount, type Team } from './components/TeamS
 import { normalizeField, type FieldState } from './lib/calc';
 import { canRefreshFromOpgg, loadMeta, refreshFromOpgg, setFromMeta, type MetaEntry, type BattleFormat, type Meta } from './lib/data';
 import { gen, zeroBoosts, type PokemonSet } from './lib/model';
+import { REGMD_SPECIES } from './lib/regmd';
 import { applyStatEffect, statEffect } from './lib/statMoves';
 import shaymin from '../shaymin-land.svg';
 import victini from '../victini.svg';
@@ -317,6 +318,7 @@ export default function App() {
   const lists = useMemo(() => {
     const speciesSet = new Set<string>();
     meta?.entries.forEach((e) => speciesSet.add(e.species));
+    REGMD_SPECIES.forEach((s) => speciesSet.add(s)); // new in M-D, op.gg may not rank them yet
     const megaValues = Object.values(MEGA_STONES as Record<string, Record<string, string>>).flatMap((m) => Object.entries(m));
     megaValues.forEach(([base, mega]) => speciesSet.has(base) && speciesSet.add(mega));
     const items = [...gen.items].map((i) => i.name).sort();

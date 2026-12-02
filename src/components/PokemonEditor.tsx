@@ -39,7 +39,12 @@ interface Props {
   weather?: string;
   /** Apply a status move's stat changes to the right Pokémon. Returns why it did nothing, if it didn't. */
   onStatMove?: (move: string) => string | undefined;
+  /** The Doubles partner on the field, if any (Commander / Order Up). */
+  partner?: PokemonSet;
 }
+
+/** Megas whose base form can have Flash Fire: the boost carries over when they Mega Evolve (Champions). */
+const FLASH_FIRE_MEGAS = ['Heatran-Mega', 'Chandelure-Mega'];
 
 const STATUSES: [Status, string][] = [
   ['', 'Healthy'],
@@ -72,7 +77,7 @@ function NumInput({ value, min, max, onCommit, className }: { value: number; min
   );
 }
 
-export default function PokemonEditor({ set, onChange, meta, format, weather, onStatMove }: Props) {
+export default function PokemonEditor({ set, onChange, meta, format, weather, onStatMove, partner }: Props) {
   // brief feedback next to the stat-move button that was just clicked
   const [flash, setFlash] = useState<{ slot: number; text: string; ok: boolean } | null>(null);
   const flashTimer = useRef<number>(undefined);
@@ -89,6 +94,16 @@ export default function PokemonEditor({ set, onChange, meta, format, weather, on
   const total = spTotal(set.sp);
   const abilities = abilitiesOf(set.species);
   const entry = meta ? metaFor(meta, set.species) : undefined;
+  // what the "Ability active" checkbox means for this Pokémon
+  const toggle =
+    set.ability === 'Disguise'
+      ? { label: 'Disguise broken', title: 'Tick once the Disguise has been broken (the first hit is no longer blocked)' }
+      : set.ability === 'Commander'
+        ? { label: 'Inside Dondozo', title: "Commander: Tatsugiri is inside its Dondozo partner. It can't be hit (attacks go to Dondozo) and can't move. Use the Commander button to give Dondozo +2 to every stat." }
+        : FLASH_FIRE_MEGAS.includes(set.species)
+          ? { label: 'Flash Fire active (from before Mega Evolving)', title: 'In Champions a Flash Fire boost the Pokémon had before Mega Evolving stays on the Mega (x1.5 Fire moves)' }
+          : { label: 'Ability active', title: 'For abilities that need to be active (e.g. Flash Fire, Protosynthesis)' };
+  const canCommand = set.ability === 'Commander' && !set.abilityOn && partner?.species === 'Dondozo' && !!onStatMove;
 
   const maxHP = stats?.hp ?? 1;
   const curHP = Math.max(1, Math.round((maxHP * set.hpPercent) / 100));
@@ -259,7 +274,7 @@ export default function PokemonEditor({ set, onChange, meta, format, weather, on
       <div className="moves">
         {set.moves.map((m, i) => {
           const mv = m ? moveInfo(m) : undefined;
-          const effect = mv && onStatMove ? statEffect(mv.name, { types: (species?.types ?? []) as string[], weather }) : null;
+          const effect = mv && onStatMove ? statEffect(mv.name, { types: (species?.types ?? []) as string[], weather, partner }) : null;
           return (
             <div key={i} className="move-row">
               <input
@@ -338,10 +353,20 @@ export default function PokemonEditor({ set, onChange, meta, format, weather, on
             </select>
           </label>
         ) : (
-          <label className="check" title={set.ability === 'Disguise' ? 'Tick once the Disguise has been broken (the first hit is no longer blocked)' : 'For abilities that need to be active (e.g. Flash Fire, Protosynthesis)'}>
+          <label className="check" title={toggle.title}>
             <input type="checkbox" checked={set.abilityOn} onChange={(e) => patch({ abilityOn: e.target.checked })} />
-            {set.ability === 'Disguise' ? 'Disguise broken' : 'Ability active'}
+            {toggle.label}
           </label>
+        )}
+        {canCommand && (
+          <button
+            type="button"
+            className={'stat-move' + (flash?.slot === -1 ? (flash.ok ? ' done' : ' failed') : '')}
+            onClick={() => useStatMove(-1, 'Commander')}
+            title="Commander: Tatsugiri jumps into its Dondozo partner. Dondozo gets +2 to every stat, and Tatsugiri is marked as inside it."
+          >
+            {flash?.slot === -1 ? flash.text : 'Commander: Dondozo all +2'}
+          </button>
         )}
         {(set.ability === 'Supreme Overlord' || set.moves.includes('Last Respects')) && (
           <label className="inline" title="How many of your Pokémon have fainted: Supreme Overlord gives +10% power each (up to 5), Last Respects is 50 + 50 power each">

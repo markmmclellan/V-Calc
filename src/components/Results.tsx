@@ -1,6 +1,7 @@
 import { Fragment, useMemo } from 'react';
 import { calcMove, type FieldState, type MoveResult } from '../lib/calc';
 import type { PokemonSet } from '../lib/model';
+import { isCommanding } from '../lib/statMoves';
 import Sprite from './Sprite';
 
 interface Props {
@@ -73,8 +74,18 @@ function Grid({ attackers, defenders, field, reversed }: { attackers: PokemonSet
     () =>
       attackers.map((att) => ({
         att,
+        // Commander: a Tatsugiri inside its Dondozo can't move, and attacks aimed at it hit the Dondozo instead
+        // (Champions), which has its own column.
+        commanding: isCommanding(att),
         rows: att.moves
-          .map((move, i) => ({ move, cells: defenders.map((d) => calcMove(att, d, move, att.critMoves[i] ?? false, field, reversed)) }))
+          .map((move, i) => ({
+            move,
+            cells: defenders.map((d) =>
+              isCommanding(d) && defenders.some((x) => x.species === 'Dondozo')
+                ? { ...calcMove(att, d, move, att.critMoves[i] ?? false, field, reversed), ok: false, desc: 'Inside Dondozo: hits Dondozo instead' }
+                : calcMove(att, d, move, att.critMoves[i] ?? false, field, reversed),
+            ),
+          }))
           // status moves and empty slots don't deal damage, so they have nothing to show here
           .filter((r) => r.move && r.cells.some((c) => c.category !== 'Status')),
       })),
@@ -92,14 +103,18 @@ function Grid({ attackers, defenders, field, reversed }: { attackers: PokemonSet
           </span>
         ))}
       </div>
-      {blocks.map(({ att, rows }, bi) => (
+      {blocks.map(({ att, rows, commanding }, bi) => (
         <Fragment key={bi}>
           <div className="mx-att">
             <Sprite species={att.species} size={22} />
             {nameOf(att)}
           </div>
-          {rows.length === 0 && <p className="hint mx-none">No damaging moves.</p>}
-          {rows.map((r, ri) => (
+          {commanding ? (
+            <p className="hint mx-none">Inside Dondozo (Commander): can't move.</p>
+          ) : (
+            rows.length === 0 && <p className="hint mx-none">No damaging moves.</p>
+          )}
+          {!commanding && rows.map((r, ri) => (
             <div key={ri} className="mx-row">
               <span className="mx-move" title={r.move}>
                 {r.move}

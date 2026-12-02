@@ -22,10 +22,26 @@ export interface Reference {
   abilities: RefEntry[];
 }
 
+/**
+ * Champions changes Smogon's text doesn't have yet (Regulation M-D balance patch, from Pokémon Showdown's Champions
+ * mod). Each applies only while Smogon still shows the old value.
+ */
+const MOVE_FIXES: { name: string; old: string; fix: Partial<RefMove> }[] = [
+  { name: 'Rock Slide', old: '30% chance to make the target flinch', fix: { description: 'Has a 20% chance to make the target flinch.', accuracy: 95 } },
+];
+
+export function applyFixes(ref: Reference): Reference {
+  for (const f of MOVE_FIXES) {
+    const m = ref.moves.find((x) => x.name === f.name);
+    if (m && m.description.includes(f.old)) Object.assign(m, f.fix);
+  }
+  return ref;
+}
+
 export async function loadReference(): Promise<Reference> {
   const res = await fetch(`${import.meta.env.BASE_URL}data/smogon.json`);
   if (!res.ok) throw new Error('smogon.json missing - run "npm run scrape"');
-  return (await res.json()) as Reference;
+  return applyFixes((await res.json()) as Reference);
 }
 
 const TARGETS: Record<string, string> = {

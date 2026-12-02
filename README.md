@@ -165,8 +165,14 @@ Showdown's own Champions implementation:
   the library already has wins, so it does nothing once the library updates.
 - `src/lib/vendor/champions.js` is a generated copy of the library's Champions damage rules with the effects those
   need: Choice Band / Specs, Assault Vest, Toxic Boost (x2 in Champions), Transistor, Dragon's Maw, Slow Start and
-  Download. **After upgrading `@smogon/calc`, run `node scripts/gen-champions.mjs`**; `npx tsx scripts/regmd-test.mjs`
+  Download, and a Flash Fire boost carried into Mega Heatran / Mega Chandelure (tick "Flash Fire active (from before
+  Mega Evolving)"). **After upgrading `@smogon/calc`, run `node scripts/gen-champions.mjs`**; `npx tsx scripts/regmd-test.mjs`
   checks all of it.
+- **Commander / Order Up** (Doubles): with Tatsugiri and Dondozo as your pair, Tatsugiri's **Commander** button gives
+  Dondozo +2 to every stat and ticks "Inside Dondozo". While inside, Tatsugiri can't move, attacks aimed at it show as
+  hitting Dondozo (Champions redirects them), and Best move leaves it out. Dondozo's **Order Up** button gives +1 Atk /
+  Def / Spe for a Curly / Droopy / Stretchy Tatsugiri.
+- Rock Slide's flinch chance (30% -> 20%) is corrected in `src/lib/reference.ts` until Smogon's text is updated.
 
 ## Known limits
 
@@ -175,8 +181,7 @@ Showdown's own Champions implementation:
   broken form). Other "survive the first hit" effects (Sturdy, Focus Sash) are not modeled in the KO text.
 - The negative-priority moves in `src/lib/speed.ts` (Trick Room, Dragon Tail, Counter and similar) are entered by hand
   because the calc's move data only lists positive priority. `scripts/reference-test.mjs` checks them against Smogon's data.
-- M-D: Mega Heatran keeping a Flash Fire boost from before it Mega Evolved isn't modeled, and Mega Heatran and Mega
-  Tatsugiri use their Legends: Z-A animations until Champions ones are archived.
+- Mega Heatran and Mega Tatsugiri use their Legends: Z-A animations until Champions ones are archived.
 - Mega usage on op.gg is recorded on the base Pokémon's page, so a Mega's usage numbers are approximate.
 - The scraper depends on op.gg's page format. If op.gg redesigns the site, the scraper (and Refresh) will need updating;
   the data already on disk keeps working.

@@ -17,7 +17,7 @@ import { normalizeField, type FieldState } from './lib/calc';
 import { canRefreshFromOpgg, loadMeta, refreshFromOpgg, setFromMeta, type MetaEntry, type BattleFormat, type Meta } from './lib/data';
 import { gen, zeroBoosts, type PokemonSet } from './lib/model';
 import { REGMD_SPECIES } from './lib/regmd';
-import { applyStatEffect, statEffect } from './lib/statMoves';
+import { applyStatEffect, isCommanding, statEffect } from './lib/statMoves';
 import shaymin from '../shaymin-land.svg';
 import victini from '../victini.svg';
 
@@ -198,10 +198,12 @@ export default function App() {
     const me = mine.sets[mine.active];
     if (!me) return 'No Pokémon selected';
     const types = (gen.species.get(toID(me.species))?.types ?? []) as string[];
-    const effect = statEffect(move, { types, weather: field.weather });
-    if (!effect) return `${move} has no stat changes to apply`;
     const partnerOf = (t: Team) => (doubles && onFieldCount(t, true) === 2 ? t.partner : undefined);
     const allyIdx = partnerOf(mine);
+    const allySet = allyIdx !== undefined ? mine.sets[allyIdx] : undefined;
+    const effect = statEffect(move, { types, weather: field.weather, partner: allySet });
+    if (!effect) return `${move} has no stat changes to apply`;
+    if (move === 'Commander' && allySet?.species !== 'Dondozo') return 'Needs Dondozo as its partner on the field';
     const foePartnerIdx = partnerOf(theirs);
     const foe = theirs.sets[theirs.active];
     const result = applyStatEffect({
@@ -212,6 +214,7 @@ export default function App() {
       effect,
     });
     if (!result.ok) return result.reason;
+    if (move === 'Commander') result.me = { ...result.me, abilityOn: true }; // Tatsugiri is now inside Dondozo
     setTeams((old) => {
       const next: [Team, Team] = [old[0], old[1]];
       const put = (s: 0 | 1, idx: number | undefined, p: PokemonSet | undefined) => {
@@ -301,6 +304,8 @@ export default function App() {
     [t.sets[t.active], doubles && onFieldCount(t, true) === 2 ? t.sets[t.partner!] : undefined].filter((s): s is PokemonSet => !!s);
   const yours = lineup(teams[0]);
   const theirs = lineup(teams[1]);
+  // Commander: a Tatsugiri inside its Dondozo partner can't act or be targeted, so Best move leaves it out.
+  const acting = (pair: PokemonSet[]) => (pair.some((s) => s.species === 'Dondozo') ? pair.filter((s) => !isCommanding(s)) : pair);
   // Your other team members: candidates to switch in (Best move > Switch out?).
   const bench = useMemo(() => teams[0].sets.filter((s, i) => i !== teams[0].active && i !== teams[0].partner && !!s.species), [teams]);
 
@@ -432,7 +437,7 @@ export default function App() {
       <main className="layout">
         <div className="col">
           <TeamSide title="Your team" team={teams[0]} onChange={setTeam(0)} meta={meta} format={format} side={0} />
-          {a ? <PokemonEditor set={a} onChange={setActive(0)} meta={meta} format={format} weather={field.weather} onStatMove={(m) => applyStatMove(0, m)} /> : null}
+          {a ? <PokemonEditor set={a} onChange={setActive(0)} meta={meta} format={format} weather={field.weather} onStatMove={(m) => applyStatMove(0, m)} partner={yours[1]} /> : null}
         </div>
 
         <div className="col center">
@@ -456,12 +461,12 @@ export default function App() {
 
         <div className="col">
           <TeamSide title="Opponent" team={teams[1]} onChange={setTeam(1)} meta={meta} format={format} side={1} />
-          {b ? <PokemonEditor set={b} onChange={setActive(1)} meta={meta} format={format} weather={field.weather} onStatMove={(m) => applyStatMove(1, m)} /> : null}
+          {b ? <PokemonEditor set={b} onChange={setActive(1)} meta={meta} format={format} weather={field.weather} onStatMove={(m) => applyStatMove(1, m)} partner={theirs[1]} /> : null}
         </div>
       </main>
 
       {recOpen && (
-        <RecommendPanel mine={yours} theirs={theirs} bench={bench} skipped={skipped} onToggleBrought={(sp) => setSkipped((old) => (old.includes(sp) ? old.filter((x) => x !== sp) : [...old, sp]))} field={calcField} doubles={doubles} onClose={() => setRecOpen(false)} />
+        <RecommendPanel mine={acting(yours)} theirs={acting(theirs)} bench={bench} skipped={skipped} onToggleBrought={(sp) => setSkipped((old) => (old.includes(sp) ? old.filter((x) => x !== sp) : [...old, sp]))} field={calcField} doubles={doubles} onClose={() => setRecOpen(false)} />
       )}
 
       {botUp && (

@@ -609,7 +609,7 @@ function calculateAtModsChampions(gen, attacker, defender, move, field, desc) {
         atMods.push(6144);
         desc.attackerAbility = attacker.ability;
     }
-    else if (attacker.hasAbility('Flash Fire') && attacker.abilityOn && move.hasType('Fire')) {
+    else if ((attacker.hasAbility('Flash Fire') || attacker.named('Heatran-Mega', 'Chandelure-Mega')) && attacker.abilityOn && move.hasType('Fire')) {
         atMods.push(6144);
         desc.attackerAbility = 'Flash Fire';
     }

@@ -3,6 +3,9 @@ import { toID } from '@smogon/calc';
 import { blankField, calcMove } from '../src/lib/calc.ts';
 import { blankSet, gen } from '../src/lib/model.ts';
 import { megaFor } from '../src/lib/showdown.ts';
+import { applyStatEffect, isCommanding, statEffect } from '../src/lib/statMoves.ts';
+import { applyFixes } from '../src/lib/reference.ts';
+import fs from 'fs';
 
 let fails = 0;
 const check = (label, ok, detail = '') => { if (!ok) fails++; console.log(ok ? 'ok  ' : 'FAIL', label, detail); };
@@ -50,5 +53,28 @@ const gigas = (on) => calcMove(mk('Regigigas', { ability: 'Slow Start', abilityO
 check('Slow Start halves Attack when on', Math.abs(gigas(true) / gigas(false) - 0.5) < 0.04, `${gigas(false)} -> ${gigas(true)}`);
 const dl = calcMove(mk('Porygon-Z', { ability: 'Download', sp: { spa: 32 } }), mk('Regirock'), 'Tri Attack', false, field);
 check('Download gives +1 SpA vs Regirock', /\+1/.test(dl.desc), dl.desc);
+
+// Flash Fire kept through Mega Evolution
+const ff = (species, ability, on) => calcMove(mk(species, { ability, abilityOn: on, sp: { spa: 32 } }), mk('Dondozo'), 'Flamethrower', false, field).max;
+check('Mega Heatran: Flash Fire from before Mega Evolving is x1.5', Math.abs(ff('Heatran-Mega', 'Water Compaction', true) / ff('Heatran-Mega', 'Water Compaction', false) - 1.5) < 0.04, `${ff('Heatran-Mega', 'Water Compaction', false)} -> ${ff('Heatran-Mega', 'Water Compaction', true)}`);
+check('Mega Chandelure too', ff('Chandelure-Mega', 'Infiltrator', true) > ff('Chandelure-Mega', 'Infiltrator', false) * 1.4);
+check('other Megas are not affected', ff('Charizard-Mega-Y', 'Drought', true) === ff('Charizard-Mega-Y', 'Drought', false));
+
+// Commander / Order Up
+const tats = (species, on = true) => mk(species, { ability: 'Commander', abilityOn: on });
+const zozo = mk('Dondozo', { ability: 'Unaware' });
+const cmd = applyStatEffect({ me: tats('Tatsugiri', false), ally: zozo, effect: statEffect('Commander', { types: [] }) });
+check('Commander: Dondozo gets +2 to every stat', cmd.ok && Object.values(cmd.ally.boosts).every((v) => v === 2), JSON.stringify(cmd.ally?.boosts));
+check('Commander needs a partner', !applyStatEffect({ me: tats('Tatsugiri', false), effect: statEffect('Commander', { types: [] }) }).ok);
+check('Order Up: no boost without a commanding Tatsugiri', statEffect('Order Up', { types: ['Water'], partner: tats('Tatsugiri', false) }) === null);
+check('Order Up: Curly -> +1 Atk', statEffect('Order Up', { types: ['Water'], partner: tats('Tatsugiri') })?.self?.atk === 1);
+check('Order Up: Droopy -> +1 Def', statEffect('Order Up', { types: ['Water'], partner: tats('Tatsugiri-Droopy') })?.self?.def === 1);
+check('Order Up: Stretchy -> +1 Spe', statEffect('Order Up', { types: ['Water'], partner: tats('Tatsugiri-Stretchy') })?.self?.spe === 1);
+check('Mega Tatsugiri (Special Order) does not command', !isCommanding(mk('Tatsugiri-Curly-Mega', { ability: 'Special Order', abilityOn: true })));
+
+// Rock Slide's flinch chance (Smogon still says 30%)
+const ref = applyFixes(JSON.parse(fs.readFileSync('public/data/smogon.json', 'utf8')));
+const rs = ref.moves.find((m) => m.name === 'Rock Slide');
+check('Rock Slide: 20% flinch, 95% accuracy', /20%/.test(rs.description) && rs.accuracy === 95, rs.description);
 
 console.log(fails ? `\n${fails} failed` : '\nall passed');

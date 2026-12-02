@@ -2,7 +2,8 @@
 // The library's Champions mechanics only cover what was legal before Regulation M-D, so items and abilities that
 // M-D brought in do nothing there. This copies the file and adds them, as Pokémon Showdown's Champions mod does:
 //   Choice Band / Choice Specs x1.5 attack, Assault Vest x1.5 Sp. Def, Toxic Boost x2 (Champions change, was x1.5),
-//   Transistor x1.3 and Dragon's Maw x1.5, Slow Start halves Attack, Download boosts on entry.
+//   Transistor x1.3 and Dragon's Maw x1.5, Slow Start halves Attack, Download boosts on entry, and a Flash Fire boost
+//   that a Pokemon had before Mega Evolving stays on its Mega (Mega Heatran, Mega Chandelure).
 // Re-run after upgrading @smogon/calc:  node scripts/gen-champions.mjs  (it stops if the code it patches moved)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,6 +23,13 @@ function beforeReturn(fnName, name, code) {
   if (start < 0 || ret < 0) throw new Error(`${fnName} not found in champions.js; update gen-champions.mjs`);
   src = src.slice(0, ret) + code + src.slice(ret);
 }
+
+// [M-D] Flash Fire's boost stays after Mega Evolving, though the Mega has another ability (Showdown's Champions mod
+// keeps the volatile on Megas). The Megas whose base form can have Flash Fire: "Ability active" means it was on before.
+must(
+  `else if (attacker.hasAbility('Flash Fire') && attacker.abilityOn && move.hasType('Fire')) {`,
+  `else if ((attacker.hasAbility('Flash Fire') || attacker.named('Heatran-Mega', 'Chandelure-Mega')) && attacker.abilityOn && move.hasType('Fire')) {`,
+);
 
 // module plumbing: CommonJS -> an ES module that imports the library's own helpers
 must(`"use strict";\nexports.__esModule = true;\n`, '');

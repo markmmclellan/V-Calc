@@ -84,6 +84,8 @@ const DAMAGING: Record<string, StatEffect> = {
   'Focus Blast': { foe: { spd: -1 }, chance: 10 },
   'Iron Tail': { foe: { def: -1 }, chance: 30 },
   Liquidation: { foe: { def: -1 }, chance: 20 },
+  'Luster Purge': { foe: { spd: -1 }, chance: 50 },
+  'Mist Ball': { foe: { spa: -1 }, chance: 50 },
   Moonblast: { foe: { spa: -1 }, chance: 10 },
   'Play Rough': { foe: { atk: -1 }, chance: 10 },
   Psychic: { foe: { spd: -1 }, chance: 10 },
@@ -151,7 +153,22 @@ const MOVES: Record<string, StatEffect> = {
 };
 
 /** The stat effect of a move for this user, or null if it isn't a stat-changing move. */
-export function statEffect(move: string, ctx: { types: string[]; weather?: string }): StatEffect | null {
+/** Order Up's boost for the user, by the form of the Tatsugiri inside it (Commander). */
+const ORDER_UP: Record<string, keyof BoostTable> = { Tatsugiri: 'atk', 'Tatsugiri-Droopy': 'def', 'Tatsugiri-Stretchy': 'spe' };
+
+/** Is this Tatsugiri commanding from inside its Dondozo partner? ("Ability active" on a Commander Tatsugiri.) */
+export const isCommanding = (s?: PokemonSet) => !!s && s.ability === 'Commander' && s.abilityOn && s.species in ORDER_UP;
+
+/**
+ * The stat effect of a move for this user, or null if it isn't a stat-changing move. `partner` is the user's Doubles
+ * partner, for Order Up. 'Commander' isn't a move: it's the button on a Tatsugiri that jumps into its Dondozo.
+ */
+export function statEffect(move: string, ctx: { types: string[]; weather?: string; partner?: PokemonSet }): StatEffect | null {
+  if (move === 'Commander') return { ally: { atk: 2, def: 2, spa: 2, spd: 2, spe: 2 } };
+  if (move === 'Order Up') {
+    const stat = isCommanding(ctx.partner) ? ORDER_UP[ctx.partner!.species] : undefined;
+    return stat ? { self: { [stat]: 1 } } : null;
+  }
   if (move === 'Curse') {
     return ctx.types.includes('Ghost') ? { hpCost: 50, foeCurse: true } : { self: { atk: 1, def: 1, spe: -1 } };
   }
@@ -164,6 +181,7 @@ export function statEffect(move: string, ctx: { types: string[]; weather?: strin
 
 /** Names of the moves in the table (for tests). */
 export const STAT_MOVE_NAMES = [...Object.keys(MOVES), 'Curse', 'Growth'];
+// (Order Up and Commander depend on the partner and are tested in scripts/regmd-test.mjs.)
 
 /** Names of the damaging moves in the table (for tests). */
 export const DAMAGING_STAT_MOVE_NAMES = Object.keys(DAMAGING);

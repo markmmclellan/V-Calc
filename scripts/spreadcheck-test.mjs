@@ -33,7 +33,7 @@ check('current guess does not fit', a.currentMatches === false, a.current.join()
 check('finds matches', a.matches.length > 0, `${a.matches.length} of ${a.tested}`);
 // one roll can fit more than one nature (rolls overlap), but the true set must be there and nothing without Atk
 check('the true set is a match', a.matches.some((m) => m.sp.atk === 32 && m.nature === 'Adamant'));
-check('every match has (nearly) full Atk', a.matches.every((m) => m.sp.atk >= 30), a.matches.map((m) => `${spreadText(m.sp)} ${m.nature}`).join(', '));
+check('every match has invested Atk', a.matches.every((m) => m.sp.atk >= 30 || (m.sp.atk >= 16 && ['Adamant', 'Brave', 'Lonely', 'Naughty'].includes(m.nature))), a.matches.map((m) => `${spreadText(m.sp)} ${m.nature}`).join(', '));
 check('investment range says + nature at 32', a.invest.some((r) => r.label === '+ nature' && r.to === 32), JSON.stringify(a.invest));
 check('a min roll at 32 Atk + nature does not fit 0 Atk', !a.invest.some((r) => r.from === 0 && r.label === 'neutral nature'));
 

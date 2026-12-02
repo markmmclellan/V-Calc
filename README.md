@@ -36,7 +36,8 @@ npm run dev        # http://localhost:5173
   (name or type) and **+ You** / **+ Opp** buttons that add a Pokémon, built from its top usage, straight to a team.
 - **What to bring** (team preview): put the opponent's six into the Opponent team (the **Most used** list's **+ Opp**
   button is the quick way) and your six on your side, then press **What to bring**. It judges every pair 1v1 with the
-  damage calculator (each side's best move, hits to KO, who moves first) and shows a 6×6 grid, then recommends the best
+  damage calculator (each side's best move, hits to KO, who moves first; a matchup counts as a clearer win the more HP
+  you have left when your KO lands) and shows a 6×6 grid, then recommends the best
   **3 (Singles) or 4 (Doubles)**, a lead (or a lead pair in Doubles, with small bonuses for Fake Out, Intimidate, Tailwind,
   Trick Room, redirection and Helping Hand), why each was picked, and which of their Pokémon your group still can't answer.
   Only one Pokémon can Mega Evolve per battle, so each of your Mega Stone holders is judged both ways and a group is

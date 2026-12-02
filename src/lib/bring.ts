@@ -94,16 +94,26 @@ function bestStrike(att: PokemonSet, def: PokemonSet, field: FieldState, reverse
   return best;
 }
 
-/** Turn race: fewer hits to KO wins, and moving first is worth half a turn. */
+/**
+ * The turn race, scored by how it ends: whoever lands their KO first wins, and the winner's HP left decides how
+ * clear the win is. A win is +0.25 (scraped by, nearly fainted) to +1 (never took a hit), a loss the same negated, and
+ * a speed tie averages the two orders. So KO-ing before they can move (a 1HKO while faster, or with priority) is a
+ * full win, while trading two hits each and squeaking by is only just favored.
+ */
 export function pairScore(mine: Strike, theirs: Strike, first: Cell['first']): number {
   const a = mine.turns;
   const b = theirs.turns;
   if (!isFinite(a) && !isFinite(b)) return 0;
   if (!isFinite(a)) return -1;
   if (!isFinite(b)) return 1;
-  const aEff = a - (first === 'me' ? 0.5 : first === 'tie' ? 0.25 : 0);
-  const bEff = b - (first === 'them' ? 0.5 : first === 'tie' ? 0.25 : 0);
-  return clamp((bEff - aEff) / 2, -1, 1);
+  const left = (pct: number, hits: number) => clamp(1 - (pct * hits) / 100, 0, 1);
+  const race = (meFirst: boolean) => {
+    const iWin = meFirst ? a <= b : a < b;
+    // hits the loser landed before going down
+    if (iWin) return 0.25 + 0.75 * left(theirs.pct, meFirst ? a - 1 : a);
+    return -(0.25 + 0.75 * left(mine.pct, meFirst ? b : b - 1));
+  };
+  return first === 'tie' ? (race(true) + race(false)) / 2 : race(first === 'me');
 }
 
 function matchup(me: PokemonSet, them: PokemonSet, field: FieldState): Cell {

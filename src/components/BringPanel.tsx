@@ -52,6 +52,16 @@ export default function BringPanel({ mine, theirs, format, onApply, onClose }: P
         .map((r) => pokemonLabel(sets[r.index]))
         .join(' and ')} (with a Mega Stone that does nothing there).`
     : '';
+  // Nobody in the group Mega Evolves although someone holds a stone: their base form scored better against this team
+  // (a Mega can lose a type, STAB or an ability that matters here, e.g. Golisopod's Water typing).
+  const noMegaWhy = (name: string) =>
+    a.mega === null
+      ? `Judged without Mega Evolving: against this team ${name} did better in its base form than as a Mega (the Mega's typing, ability or stats work out worse here). You can still Mega Evolve it in battle.`
+      : `Holds a Mega Stone, but only one Pokémon can Mega Evolve per battle, so it's judged as ${name}.`;
+  const skipNote =
+    !a.conflict && a.mega === null && a.reasons.some((r) => r.form === 'base')
+      ? `${a.reasons.filter((r) => r.form === 'base').map((r) => pokemonLabel(sets[r.index])).join(' and ')} would do better here without Mega Evolving, so it's judged in its base form.`
+      : '';
   const partial = theirs.length < 6 ? `Only ${theirs.length} of the opponent's 6 ${theirs.length === 1 ? 'is' : 'are'} entered. Add the rest in team preview for the best advice.` : '';
 
   return (
@@ -67,7 +77,7 @@ export default function BringPanel({ mine, theirs, format, onApply, onClose }: P
         </header>
 
         <div className="bring-body">
-          {(lacking || partial || conflict) && <p className="bring-note">{[lacking, partial, conflict].filter(Boolean).join(' ')}</p>}
+          {(lacking || partial || conflict || skipNote) && <p className="bring-note">{[lacking, partial, conflict, skipNote].filter(Boolean).join(' ')}</p>}
 
           <div className="bring-grid-wrap">
             <table className="bring-grid">
@@ -92,7 +102,7 @@ export default function BringPanel({ mine, theirs, format, onApply, onClose }: P
                       {picked.has(i) && <span className={'bg-tag' + (isLead(i) ? ' lead' : '')}>{isLead(i) ? 'LEAD' : 'BRING'}</span>}
                       {picked.has(i) && tagFor(i) === 'mega' && <span className="bg-tag mega" title="This is the one Pokémon that Mega Evolves">MEGA</span>}
                       {picked.has(i) && tagFor(i) === 'base' && (
-                        <span className="bg-tag nomega" title="Only one Pokémon can Mega Evolve per battle, so this one is judged in its base form">NO MEGA</span>
+                        <span className="bg-tag nomega" title={noMegaWhy(pokemonLabel(sets[i]))}>NO MEGA</span>
                       )}
                     </th>
                     {theirs.map((t, j) => {
@@ -138,7 +148,7 @@ export default function BringPanel({ mine, theirs, format, onApply, onClose }: P
                         <strong>{pokemonLabel(m)}</strong>
                         {isLead(r.index) && <span className="bg-tag lead">LEAD</span>}
                         {r.form === 'mega' && <span className="bg-tag mega">MEGA</span>}
-                        {r.form === 'base' && <span className="bg-tag nomega">NO MEGA</span>}
+                        {r.form === 'base' && <span className="bg-tag nomega" title={noMegaWhy(pokemonLabel(m))}>NO MEGA</span>}
                       </div>
                       {r.beats.length > 0 && (
                         <div className="rc-line good">
@@ -146,7 +156,7 @@ export default function BringPanel({ mine, theirs, format, onApply, onClose }: P
                         </div>
                       )}
                       {r.form === 'base' && (
-                        <div className="rc-line hint">Holds a Mega Stone, but only one Pokémon can Mega Evolve per battle, so it's judged as {pokemonLabel(m)}.</div>
+                        <div className="rc-line hint">{noMegaWhy(pokemonLabel(m))}</div>
                       )}
                       {r.beats.length === 0 && <div className="rc-line hint">Doesn't clearly beat any of theirs; brought for the best remaining coverage.</div>}
                       {r.struggles.length > 0 && <div className="rc-line bad">Struggles against {r.struggles.map((j) => pokemonLabel(theirs[j])).join(', ')}</div>}

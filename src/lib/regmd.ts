@@ -1,4 +1,4 @@
-import { Generations, toID } from '@smogon/calc';
+import { Generations, MEGA_STONES, toID } from '@smogon/calc';
 
 /**
  * Regulation Set M-D (Dec 2 2026 - Mar 3 2027), added on top of @smogon/calc's Champions data until the library
@@ -76,7 +76,18 @@ function extend<T extends { id: string }>(base: Table<T>, extra: T[]): Table<T> 
 
 type Gen = ReturnType<typeof Generations.get>;
 
+/**
+ * Greninja-Bond Mega Evolves with Greninjite into Greninja-Mega (Showdown 0f3a631, "Champions: Allow Greninja-Bond to
+ * mega evolve"). The library's stone table is shared with its item data (Item.megaStone points at the same object), so
+ * one entry covers megaFor(), the species list and the calc.
+ */
+function addMegaStones() {
+  const stones = MEGA_STONES as Record<string, Record<string, string>>;
+  if (stones.Greninjite && !stones.Greninjite['Greninja-Bond']) stones.Greninjite['Greninja-Bond'] = 'Greninja-Mega';
+}
+
 export function withRegMD(base: Gen): Gen {
+  addMegaStones();
   const sv = Generations.get(9);
   const pick = <T,>(table: { get(id: string): T | undefined }, names: string[]) =>
     names.map((n) => table.get(toID(n))).filter((x): x is T => !!x);

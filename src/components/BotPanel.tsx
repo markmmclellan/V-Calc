@@ -145,6 +145,15 @@ const lineLabel = (a: string) => (a.includes(' -> ') ? a.replace(' -> ', ' now, 
 const megaNote = (m?: number) => (m == null || m < 0.05 ? '' : m >= 0.95 ? ' + Mega' : ` + Mega ${Math.round(m * 100)}%`);
 /** Options this close (win chance against their likely play) are a toss-up: the simulation cannot tell them apart. */
 const CLOSE = 0.02;
+/** The options the simulation can't tell apart (2+ within CLOSE of the best against their likely play), the safest
+ * (best worst case) first, at most three. The turn solver's numbers carry a point or two of noise, so a split such as
+ * "89% / 11%" between them means nothing; exact endgame results are not noisy and keep their pick. */
+const tossUp = (r: SolveResult) => {
+  if (r.endgame || !r.mine.length) return [];
+  const top = Math.max(...r.mine.map((x) => x.vs_their_play));
+  const t = r.mine.filter((x) => x.vs_their_play >= top - CLOSE).sort((a, b) => b.worst - a.worst || b.vs_their_play - a.vs_their_play);
+  return t.length >= 2 ? t.slice(0, 3) : [];
+};
 const Bar = ({ v }: { v: number }) => (
   <div className="ai-bar">
     <span style={{ width: `${Math.max(0, Math.min(1, v)) * 100}%` }} />
@@ -1362,7 +1371,7 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
   const theirTop = freshSolve && [...freshSolve.theirs].sort((a, b) => b.prob - a.prob).find((t) => t.their_action !== 'Switch out');
   const theirTopLabel = theirTop && (theirTop.mega ?? 0) >= 0.5 && playOpts[1].includes(`${theirTop.their_action} + Mega Evolve`) ? `${theirTop.their_action} + Mega Evolve` : theirTop?.their_action;
   const defaultPlay: [string, string] = [
-    (freshSolve && strip([...freshSolve.mine].sort((a, b) => b.mix - a.mix)[0]?.action ?? '')) || playOpts[0][0] || '',
+    (freshSolve && strip((tossUp(freshSolve)[0] ?? [...freshSolve.mine].sort((a, b) => b.mix - a.mix)[0])?.action ?? '')) || playOpts[0][0] || '',
     theirTopLabel || playOpts[1][0] || '',
   ];
   // a new turn or a switch: back to the bot's suggestions (an edit mid-turn keeps what you picked)
@@ -2722,6 +2731,8 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
    * inside a mixed pick always score the same against it: that is what makes it a mix.) */
   const closeCall = (r: SolveResult) => r.mine.filter((x) => x.mix < 0.05 && x.vs_their_play >= r.value - CLOSE);
   const headline = (r: SolveResult) => {
+    const t = tossUp(r);
+    if (t.length) return `Toss-up: ${t.map((x) => lineLabel(x.action)).join(' / ')}`;
     const picks = r.mine.filter((x) => x.mix >= 0.05).sort((a, b) => b.mix - a.mix);
     if (!picks.length) return '';
     if (picks[0].mix >= 0.9) return picks[0].action;
@@ -3222,9 +3233,15 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
               {resultStale(solved.key) && <p className="hint">For the board before your last change{auto ? '; updating…' : '.'}</p>}
               <div className="ai-do">
                 <span className="hint">{solved.endgame ? `Endgame, worked out exactly · ` : ''}Do</span>
-                <strong>{closeCall(solved).length ? `Close call: ${headline(solved)}` : headline(solved)}</strong>
+                <strong>{closeCall(solved).length && !tossUp(solved).length ? `Close call: ${headline(solved)}` : headline(solved)}</strong>
                 <span className="hint">win chance {pct(solved.value)}</span>
-                {closeCall(solved).length > 0 && (
+                {tossUp(solved).length > 0 && (
+                  <span className="hint ai-close">
+                    The simulation rates these within {pct(CLOSE)} of each other, so it can't pick between them. Safest first (best worst
+                    case). Go with what you know about this player.
+                  </span>
+                )}
+                {closeCall(solved).length > 0 && !tossUp(solved).length && (
                   <span className="hint ai-close">
                     Almost as good (within {pct(CLOSE)}): {closeCall(solved).map((x) => x.action).join(', ')}. The simulation can't separate these, so go
                     with what you know about this player.

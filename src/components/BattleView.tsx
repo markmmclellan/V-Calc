@@ -98,6 +98,13 @@ const VOL_FX: [keyof Vol, string][] = [
 ];
 
 const boostLabel = (v: number) => (v > 0 ? `+${v}` : `${v}`);
+/** A stat stage as Showdown shows it over the HP bar: the multiplier (+1 -> "1.5×", -1 -> "0.67×"). Accuracy and evasion
+ * use thirds (+1 -> "1.33×"). */
+const stageMult = (v: number, thirds = false) => {
+  const b = thirds ? 3 : 2;
+  const x = v >= 0 ? (b + v) / b : b / (b - v);
+  return `${Number(x.toFixed(2))}×`;
+};
 const hpColor = (pct: number) => (pct > 50 ? 'var(--bv-green)' : pct > 20 ? 'var(--bv-yellow)' : 'var(--bv-red)');
 
 /** Your Pokémon from behind (Showdown's back sprite), falling back to the front one. */
@@ -705,6 +712,31 @@ export default function BattleView(p: Props) {
     );
   };
 
+  /** The effects on a Pokémon that is out, as Showdown lists them under its HP bar: [label, timer key]. */
+  const fxTags = (side: 0 | 1, s: PokemonSet): [string, string | null][] => {
+    const v = vv(side, s);
+    if (v.who && v.who !== baseName(s)) return [];
+    const out: [string, string | null][] = [];
+    const sd = p.field[sideKey(side)];
+    const flag = (on: boolean | undefined, label: string, key: string | null = null) => {
+      if (on) out.push([label, key]);
+    };
+    flag(v.substitute, 'Substitute');
+    flag(v.taunt, 'Taunt', `v${side}:taunt`);
+    if (v.encore) out.push([`Encore: ${v.encore}`, `v${side}:encore`]);
+    if (v.disabled) out.push([`Disabled: ${v.disabled}`, null]);
+    flag(v.confused, 'Confused');
+    flag(v.yawn, 'Drowsy');
+    flag(p.volOf ? v.leech_seed : sd.isSeeded, 'Leech Seed');
+    flag(p.volOf ? v.bound : sd.isBound, 'Partially trapped');
+    flag(v.trapped, 'Trapped');
+    // Destiny Bond is up until it moves again: used last turn (or tapped on this turn's board)
+    flag(v.last_move === 'Destiny Bond' && (v.last_move_turn ?? -9) >= p.turn - 1, 'Destiny Bond');
+    if (v.charging && (v.charge_turn ?? p.turn) >= p.turn - 1) out.push([`Charging: ${v.charging}`, null]);
+    if (v.transformed) out.push([`Transformed: ${v.transformed}`, null]);
+    if (v.times_hit) out.push([`Hit ${v.times_hit}×`, null]);
+    return out;
+  };
   /** Showdown's bar over a Pokémon: name, level, HP bar and %, status; tap it to edit that Pokémon. */
   const sdBar = (side: 0 | 1, s: PokemonSet, id: string) => {
     const m = p.mark(side, s);
@@ -725,13 +757,19 @@ export default function BattleView(p: Props) {
         <span className="sdf-tags">
           {st[0] && <span className={`sdf-tag st ${st[0]}`}>{st[1]}</span>}
           {boosts.map(([k, l]) => (
-            <span key={k} className={'sdf-tag ' + (s.boosts[k] > 0 ? 'up' : 'down')}>
-              {boostLabel(s.boosts[k])} {l}
+            <span key={k} className={'sdf-tag ' + (s.boosts[k] > 0 ? 'up' : 'down')} title={`${boostLabel(s.boosts[k])} ${l}`}>
+              {stageMult(s.boosts[k])} {l}
             </span>
           ))}
           {accEva(side, s).map(([l, n]) => (
-            <span key={l} className={'sdf-tag ' + (n > 0 ? 'up' : 'down')}>
-              {boostLabel(n)} {l}
+            <span key={l} className={'sdf-tag ' + (n > 0 ? 'up' : 'down')} title={`${boostLabel(n)} ${l}`}>
+              {stageMult(n, true)} {l === 'Acc' ? 'accuracy' : 'evasion'}
+            </span>
+          ))}
+          {fxTags(side, s).map(([label, key]) => (
+            <span key={label} className="sdf-tag fx">
+              {label}
+              {key && tm(key)}
             </span>
           ))}
         </span>

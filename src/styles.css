@@ -785,6 +785,8 @@ td.v-loses, .bg-verdict.v-loses { background: color-mix(in srgb, var(--bad) 38%,
 .sdf-tag { font-size: 9px; padding: 0 3px; border-radius: 2px; background: #555; color: #fff; }
 .sdf-tag.mega { background: #8a5cd0; }
 .sdf-tag.up { background: #3a7d3a; } .sdf-tag.down { background: #a33; }
+.sdf-tag.fx { background: #2c5f8a; display: inline-flex; align-items: center; gap: 2px; }
+.sdf-tag.fx .bv-timer { font-size: 9px; }
 .sdf-tag.st.brn { background: #e25822; } .sdf-tag.st.par { background: #c9a400; } .sdf-tag.st.psn, .sdf-tag.st.tox { background: #8e44ad; }
 .sdf-tag.st.slp { background: #7f8c8d; } .sdf-tag.st.frz { background: #3498db; }
 .sdf-empty { font-size: 11px; color: #fff; text-shadow: 0 1px 2px #000; }

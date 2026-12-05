@@ -130,6 +130,7 @@ export interface Marks {
   seen?: boolean; // opposing only: has appeared in this battle (unset = worked out: selected, fainted or damaged)
   pp?: Record<string, [number, number]>; // PP left / max of moves used, counted from played turns
   hits?: SeenHit[]; // opposing only: measured hits it dealt or took (narrow down its spread)
+  out?: string[]; // opposing only: moves you ruled out (taken out of its set mid-game): the bot leaves them out of its sets
 }
 /** A measured hit, in the bot's format (see the engine's position::parse_hits). */
 export interface SeenHit {
@@ -329,6 +330,7 @@ export function buildPosition(p: PositionInput) {
         disguise_broken: s.ability === 'Disguise' && s.abilityOn,
         pp: ppLeft(m), // their moves seen running low (or out)
         hits: m.hits ?? [], // measured hits: the bot only imagines spreads that explain them
+        not_moves: m.out ?? [], // moves you ruled out
         volatile:
           baseName(s) === p.theirActive
             ? { ...volFor(p.vol?.[1], p.theirActive), leech_seed: !!f.defenderSide.isSeeded, bound: !!f.defenderSide.isBound, ...(s.ability === 'Unburden' ? { unburden: !!s.abilityOn } : {}) }

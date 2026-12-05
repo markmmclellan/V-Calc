@@ -982,6 +982,42 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
       const k = `${side}:${baseName(s)}`;
       return { ...old, [k]: { ...(old[k] ?? blankMarks()), ...patch } };
     });
+  // Your own edits to their moves during a game: the move you took out is ruled out (it would have used it by now) and
+  // the one you put in counts as known. The panel's own changes (a move they used taking an unseen slot) tick the new
+  // move as seen in the same update, so a slot that changes while still unticked was changed by you.
+  const prevTheirMoves = useRef<{ battle: number; moves: Map<string, string[]> }>({ battle: battleId, moves: new Map() });
+  const theirMovesKey = theirs.map((s) => `${baseName(s)}:${s.moves.join(',')}`).join('|');
+  useEffect(() => {
+    const prev = prevTheirMoves.current;
+    if (prev.battle !== battleId) {
+      prevTheirMoves.current = { battle: battleId, moves: new Map(theirs.map((s) => [baseName(s), [...s.moves]])) };
+      return;
+    }
+    for (const s of theirs) {
+      const k = baseName(s);
+      const was = prev.moves.get(k);
+      prev.moves.set(k, [...s.moves]);
+      if (!was) continue;
+      const m = mark(1, s);
+      const seen = [...m.moves];
+      let out = [...(m.out ?? [])];
+      let changed = false;
+      // one or two moves swapped for others is an edit; empty slots filling in or the whole set changing is a set loading
+      const swapped = s.moves.filter((mv, i) => mv !== was[i]).length;
+      if (swapped > 2) continue;
+      s.moves.forEach((mv, i) => {
+        if (mv === was[i] || seen[i] || !was[i] || !mv) return;
+        if (was[i] && !s.moves.includes(was[i]) && !out.includes(was[i])) out.push(was[i]);
+        if (mv) {
+          seen[i] = true;
+          out = out.filter((x) => x !== mv);
+        }
+        changed = true;
+      });
+      if (changed) setMark(1, s, { moves: seen, out });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [theirMovesKey, battleId]);
   const toggleBrought = (name: string) =>
     setPicked((old) => {
       const cur = old ?? defaultBrought;
@@ -2715,6 +2751,12 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
       chips.push(
         <button key="item" className={'ai-toggle' + (m.item ? ' on' : '')} title="You know it holds this item" onClick={() => setMark(1, s, { item: !m.item })}>
           {s.item}
+        </button>,
+      );
+    for (const mv of m.out ?? [])
+      chips.push(
+        <button key={'out' + mv} className="ai-toggle ai-out" title="You ruled this move out (you took it out of their set). Click to allow it again." onClick={() => setMark(1, s, { out: (m.out ?? []).filter((x) => x !== mv) })}>
+          <s>{mv}</s> ✕
         </button>,
       );
     if (s.ability)

@@ -753,6 +753,7 @@ td.v-loses, .bg-verdict.v-loses { background: color-mix(in srgb, var(--bad) 38%,
 .sd-summary { display: flex; flex-direction: column; gap: 2px; }
 .sd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; padding: 2px 4px; border-radius: 4px; }
 .sd-row.now { background: rgba(91, 156, 255, 0.12); }
+.sd-newer { font-size: 11px; color: #d9a43c; display: block; margin: 2px 0; }
 .sd-t-normal { background: #4d4b3c; } .sd-t-fire { background: #7a3b1c; } .sd-t-water { background: #2d4f86; } .sd-t-grass { background: #3e6b2a; }
 .sd-t-electric { background: #7a6a14; } .sd-t-ice { background: #3f7676; } .sd-t-fighting { background: #6e1f1a; } .sd-t-poison { background: #5b2a5f; }
 .sd-t-ground { background: #75663a; } .sd-t-flying { background: #4f4f86; } .sd-t-psychic { background: #7a2f4c; } .sd-t-bug { background: #55611b; }

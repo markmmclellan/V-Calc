@@ -1412,7 +1412,22 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
   ];
   // a new turn or a switch: back to the bot's suggestions (an edit mid-turn keeps what you picked)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => setPlayChoice(['', '']), [turn, mineActive && baseName(mineActive), theirActive && baseName(theirActive)]);
+  useEffect(() => {
+    setPlayChoice(['', '']);
+    setHeld(['', '']);
+  }, [turn, mineActive && baseName(mineActive), theirActive && baseName(theirActive)]);
+  // The bot's first suggestion of the turn stays on the menu: a board edit re-solves, and with options a point apart the
+  // top one can flip each time, which looked like your pick changing on its own. A later, different suggestion is offered
+  // as a hint to tap instead.
+  const [held, setHeld] = useState<[string, string]>(['', '']);
+  useEffect(() => {
+    if (!freshSolve) return;
+    setHeld((h) => (h[0] && h[1] ? h : [h[0] || defaultPlay[0], h[1] || defaultPlay[1]]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [freshSolve, defaultPlay[0], defaultPlay[1]]);
+  const suggested = (sd: 0 | 1) => (held[sd] && playOpts[sd].includes(held[sd]) ? held[sd] : defaultPlay[sd]);
+  /** The latest solve now prefers another option than the one held on the menu (and you have not picked yourself). */
+  const newer = (sd: 0 | 1) => (freshSolve && !playChoice[sd] && held[sd] && defaultPlay[sd] && defaultPlay[sd] !== suggested(sd) ? defaultPlay[sd] : null);
 
   // Singles as Showdown: "What will X do?" for yours, then theirs, then Play. Each starts on the bot's pick.
   const [sStep, setSStep] = useState(0);
@@ -1423,11 +1438,11 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
   }, [turn, mineActive && baseName(mineActive), theirActive && baseName(theirActive)]);
   // the Mega box follows the bot's pick until you choose that side yourself
   useEffect(() => {
-    setSMega((v) => [playChoice[0] ? v[0] : defaultPlay[0].endsWith(' + Mega Evolve'), playChoice[1] ? v[1] : defaultPlay[1].endsWith(' + Mega Evolve')]);
+    setSMega((v) => [playChoice[0] ? v[0] : suggested(0).endsWith(' + Mega Evolve'), playChoice[1] ? v[1] : suggested(1).endsWith(' + Mega Evolve')]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [defaultPlay[0], defaultPlay[1], playChoice[0], playChoice[1]]);
+  }, [suggested(0), suggested(1), playChoice[0], playChoice[1]]);
   // your pick, while it is still on the menu (an edited set can take a move away)
-  const sChosen = (sd: 0 | 1) => (playChoice[sd] && playOpts[sd].includes(playChoice[sd]) ? playChoice[sd] : defaultPlay[sd]);
+  const sChosen = (sd: 0 | 1) => (playChoice[sd] && playOpts[sd].includes(playChoice[sd]) ? playChoice[sd] : suggested(sd));
   const sPick = (sd: 0 | 1, label: string) => {
     setPlayChoice((c) => (sd === 0 ? [label, c[1]] : [c[0], label]));
     setSStep(sd + 1);
@@ -1455,6 +1470,11 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
           What will {sd ? 'their ' : ''}
           <b>{baseName(who)}</b> do?
         </div>
+        {newer(sd) && (
+          <button className="link sd-newer" onClick={() => setHeld((h) => (sd === 0 ? [newer(0)!, h[1]] : [h[0], newer(1)!]))} title="The bot re-solved after the board changed and now prefers this">
+            Updated advice: {newer(sd)} (use it)
+          </button>
+        )}
         <div className="sd-h">Battle</div>
         <div className="sd-moves">
           {moves.map((m) => {
@@ -1508,6 +1528,11 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
           <button className="link" onClick={() => setSStep(sd)} title="Change this one">
             <b>{who ? baseName(who) : ''}</b>: {sChosen(sd)}
           </button>
+          {newer(sd) && (
+            <button className="link sd-newer" onClick={() => setHeld((h) => (sd === 0 ? [newer(0)!, h[1]] : [h[0], newer(1)!]))} title="The bot re-solved after the board changed and now prefers this">
+              Updated advice: {newer(sd)} (use it)
+            </button>
+          )}
           {outcomeChips(sd)}
         </div>
       );

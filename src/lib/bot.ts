@@ -237,6 +237,7 @@ export interface Vol {
   confused?: boolean;
   acc?: number; // accuracy stage (-6..6)
   eva?: number; // evasion stage (-6..6): Minimize, Double Team...
+  cursed?: boolean; // a Ghost's Curse: loses 1/4 of its max HP each turn while it stays in
 }
 
 export const blankMarks = (): Marks => ({ ko: false, mega: false, gone: false, moves: [false, false, false, false], item: false, ability: false });
@@ -572,7 +573,7 @@ export interface PlayMon {
 export interface PlaySide {
   active: string;
   mons: Record<string, PlayMon>;
-  vol: { yawn: boolean; encore?: string | null; taunt: boolean; substitute: boolean; trapped: boolean; confused: boolean; last_move?: string | null; first_move?: string | null; charging?: string | null; disabled?: string | null; transformed?: string | null; times_hit?: number; acc?: number; eva?: number };
+  vol: { yawn: boolean; encore?: string | null; taunt: boolean; substitute: boolean; trapped: boolean; confused: boolean; last_move?: string | null; first_move?: string | null; charging?: string | null; disabled?: string | null; transformed?: string | null; times_hit?: number; acc?: number; eva?: number; cursed?: boolean };
 }
 export interface PlaySideField {
   stealth_rock: boolean;

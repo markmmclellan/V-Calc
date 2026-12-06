@@ -1628,6 +1628,7 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
       disabled: v.disabled ?? undefined,
       transformed: v.transformed ?? undefined,
       times_hit: v.times_hit || undefined,
+      cursed: v.cursed || undefined,
     });
     setVol([{ ...volOf(r.me.vol), who: r.me.active }, { ...volOf(r.opp.vol), who: r.opp.active }]);
     skipVolReset.current = `${r.me.active}|${r.opp.active}`;

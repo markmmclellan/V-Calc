@@ -355,7 +355,7 @@ export default function BattleView(p: Props) {
   const vv = (side: 0 | 1, s?: PokemonSet): Vol => (s && p.volOf ? p.volOf(side, s) : p.vol[side]);
   // doubles: Leech Seed and binding are on one Pokémon, not the side
   const sideFx = p.volOf ? SIDE_FX.filter(([k]) => k !== 'isSeeded' && k !== 'isBound') : SIDE_FX;
-  const volFx: [keyof Vol, string][] = p.volOf ? [...VOL_FX, ['leech_seed', 'Leech Seed'], ['bound', 'Bound']] : VOL_FX;
+  const volFx: [keyof Vol, string][] = p.volOf ? [...VOL_FX, ['leech_seed', 'Leech Seed'], ['bound', 'Bound']] : [...VOL_FX, ['cursed', 'Cursed']];
   const pv = (side: 0 | 1, s: PokemonSet | undefined, patch: Partial<Vol>) => p.patchVol(side, s ? { ...patch, who: baseName(s) } : patch);
   /** Accuracy / evasion stages that are not zero, as [label, stage]. */
   const accEva = (side: 0 | 1, s: PokemonSet): [string, number][] => {
@@ -730,6 +730,7 @@ export default function BattleView(p: Props) {
     flag(p.volOf ? v.leech_seed : sd.isSeeded, 'Leech Seed');
     flag(p.volOf ? v.bound : sd.isBound, 'Partially trapped');
     flag(v.trapped, 'Trapped');
+    flag(v.cursed, 'Cursed');
     // Destiny Bond is up until it moves again: used last turn (or tapped on this turn's board)
     flag(v.last_move === 'Destiny Bond' && (v.last_move_turn ?? -9) >= p.turn - 1, 'Destiny Bond');
     if (v.charging && (v.charge_turn ?? p.turn) >= p.turn - 1) out.push([`Charging: ${v.charging}`, null]);

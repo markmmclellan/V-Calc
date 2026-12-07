@@ -138,6 +138,10 @@ export async function loadMeta(): Promise<Meta> {
 export function metaFor(meta: Meta, species: string): MetaEntry | undefined {
   const direct = meta.bySpecies.get(toID(species));
   if (direct) return direct;
+  // a Mega's own form first (Tatsugiri-Droopy-Mega -> Tatsugiri-Droopy): the calc's baseSpecies is plain "Tatsugiri"
+  // (Curly) for all of them, so every Mega Tatsugiri showed Curly's usage
+  const form = meta.bySpecies.get(toID(species.replace(/-Mega(-[XYZ])?$/, '')));
+  if (form) return form;
   const base = gen.species.get(toID(species))?.baseSpecies;
   return base ? meta.bySpecies.get(toID(base)) : undefined;
 }

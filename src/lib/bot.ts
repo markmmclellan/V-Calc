@@ -616,6 +616,7 @@ export interface Outcome {
   no_move?: boolean; // flinched, fully paralysed, asleep...
   first?: boolean; // it moved first (a speed tie, or the engine has the speed wrong)
   hits?: number; // how many times its multi-hit move hit (Scale Shot, Triple Axel...); unset: the engine's usual count
+  stall_ok?: boolean; // Protect / Endure used again in a row still worked (a 1-in-3: the engine's average luck says it fails)
 }
 export const askPlayTurn = (
   team: PokemonSet[],

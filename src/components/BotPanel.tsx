@@ -114,6 +114,9 @@ const TIMED: Record<string, number> = { weather: 5, terrain: 5, tr: 5, isTailwin
 const timerStart = (key: string) => TIMED[key.split(':').pop()!] ?? 5;
 /** The on/off parts of what luck decided (the hit count is a number). */
 type OFlag = Exclude<keyof Outcome, 'hits'>;
+/** Moves whose repeat in a row works 1 time in 3 (the "Worked" chip says it did). */
+const STALL_MOVES = new Set(['Protect', 'Detect', "King's Shield", 'Spiky Shield', 'Baneful Bunker', 'Endure']);
+const STALL_TIP = 'Used again in a row and it still worked (a 1-in-3 chance: without this the bot plays it as failing)';
 /** The hit counts a move can land when its count varies ([] for every other move). */
 const hitChoices = (move: string): number[] =>
   ['Scale Shot', 'Icicle Spear', 'Water Shuriken', 'Bullet Seed', 'Rock Blast', 'Pin Missile', 'Tail Slap', 'Bone Rush', 'Arm Thrust'].includes(move)
@@ -691,6 +694,7 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
             return nx;
           }),
         )}
+        {STALL_MOVES.has(dLabelMove(side, k)) && one('stall_ok', 'Worked', STALL_TIP)}
         {one('no_move', "Didn't move", 'Flinched, fully paralysed, asleep... it did not move this turn')}
       </span>
     );
@@ -1717,6 +1721,11 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
           }),
         );
       })()}
+      {STALL_MOVES.has(sChosen(sd).replace(/ \+ Mega Evolve$/, '')) && (
+        <button className={'bv-tag' + (outcome[sd].stall_ok ? ' on' : '')} title={STALL_TIP} onClick={() => toggleOutcome(sd, 'stall_ok')}>
+          Worked
+        </button>
+      )}
     </span>
   );
 

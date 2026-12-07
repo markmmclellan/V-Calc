@@ -1659,6 +1659,7 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
       transformed: v.transformed ?? undefined,
       times_hit: v.times_hit || undefined,
       cursed: v.cursed || undefined,
+      flash_fire: v.flash_fire || undefined,
     });
     setVol([{ ...volOf(r.me.vol), who: r.me.active }, { ...volOf(r.opp.vol), who: r.opp.active }]);
     skipVolReset.current = `${r.me.active}|${r.opp.active}`;
@@ -2211,8 +2212,8 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
       const vols = (x: Record<string, DoublesPlayMonT>) =>
         Object.fromEntries(
           Object.entries(x)
-            .filter(([, m]) => m.out != null && (m.cursed || m.disabled || m.traced))
-            .map(([n, m]) => [n, { cursed: !!m.cursed, disabled: m.disabled?.[0] ?? null, left: m.disabled?.[1], traced: m.traced ?? null }]),
+            .filter(([, m]) => m.out != null && (m.cursed || m.disabled || m.traced || m.flash_fire))
+            .map(([n, m]) => [n, { cursed: !!m.cursed, flash_fire: !!m.flash_fire, disabled: m.disabled?.[0] ?? null, left: m.disabled?.[1], traced: m.traced ?? null }]),
         );
       dCarry.current = { turn: turn + 1, me: vols(r.me), opp: vols(r.opp) };
       dLogTurn.current = turn + 1;
@@ -2506,6 +2507,27 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
     });
     unburdenWas.current = now;
   });
+  // A new item typed in for one whose item was gone (their Heatran's Air Balloon popped in the engine, then set to
+  // Leftovers): it holds that item now, so the "item gone" mark goes (it kept Leftovers from healing)
+  // (only a mark that was already there: a played turn that reveals an item and uses it up sets both at once)
+  const itemWas = useRef<Record<string, { item: string; gone: boolean }>>({});
+  useEffect(() => {
+    const now: Record<string, { item: string; gone: boolean }> = {};
+    ([0, 1] as const).forEach((side) => {
+      for (const s of side === 0 ? mineAll : theirs) {
+        if (!s.species) continue;
+        const k = `${side}:${baseName(s)}`;
+        const gone = !!marks[k]?.gone;
+        now[k] = { item: s.item, gone };
+        const w = itemWas.current[k];
+        if (w && w.gone && gone && w.item !== s.item && s.item) {
+          setMark(side, s, { gone: false });
+          now[k].gone = false;
+        }
+      }
+    });
+    itemWas.current = now;
+  });
   // Only four of theirs are brought. When a fifth appears (the bot guessed who came in, you put the real one out), the
   // earlier one least seen (not fainted, fewest moves seen) was the wrong guess: back to not seen, full HP
   const dSeenWas = useRef<string[]>([]);
@@ -2530,7 +2552,7 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
   const dStreak = useRef<{ turn: number; me: Record<string, number>; opp: Record<string, number> }>({ turn: -1, me: {}, opp: {} });
   // Cursed and disabled moves from the last played turn, by name: kept while the same ones stay out (a disabled move
   // for 4 turns in all)
-  type DVol = { cursed?: boolean; disabled?: string | null; left?: number; traced?: string | null };
+  type DVol = { cursed?: boolean; flash_fire?: boolean; disabled?: string | null; left?: number; traced?: string | null };
   const dCarry = useRef<{ turn: number; me: Record<string, DVol>; opp: Record<string, DVol> }>({ turn: -1, me: {}, opp: {} });
   /** What you set by hand ('me:Raichu' / 'opp:Gengar'); null disabled = cleared by hand. Dropped once it leaves the field. */
   const [dManual, setDManual] = useState<Record<string, { cursed?: boolean; disabled?: string | null; at?: number; traced?: string | null }>>({});
@@ -2554,7 +2576,7 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dOutKey]);
   /** Cursed / disabled for one that is out now: your marks first, else what the engine left after the last played turn. */
-  const dVolNow = (side: 'me' | 'opp', name: string): { cursed: boolean; disabled: string | null; left?: number; traced: string | null } => {
+  const dVolNow = (side: 'me' | 'opp', name: string): { cursed: boolean; flash_fire: boolean; disabled: string | null; left?: number; traced: string | null } => {
     const c = dCarry.current;
     const passed = dTurn - c.turn;
     const cv = c.turn >= 0 && passed >= 0 ? c[side][name] : undefined;
@@ -2565,6 +2587,8 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
     const disabled = man && man.disabled !== undefined ? man.disabled : bvDis ?? (left > 0 ? cv!.disabled! : null);
     return {
       cursed: man?.cursed ?? !!cv?.cursed,
+      // Flash Fire: from the last played turn, or the battle view's tag
+      flash_fire: !!cv?.flash_fire || !!dVolMap[`${side === 'me' ? 0 : 1}:${name}`]?.flash_fire,
       disabled,
       // Trace: what it copied ("X traced Y's Z"), yours set by hand first
       traced: man && man.traced !== undefined ? man.traced : cv?.traced ?? null,
@@ -2610,7 +2634,7 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
       const oppStreak = keepOut(st.opp, out(tl, tr));
       const vol = (side: 'me' | 'opp', n: string) => {
         const v = dVolNow(side, n);
-        return { cursed: v.cursed, disabled: v.disabled ? [v.disabled, v.left ?? 4] : null, traced: v.traced };
+        return { cursed: v.cursed, flash_fire: v.flash_fire, disabled: v.disabled ? [v.disabled, v.left ?? 4] : null, traced: v.traced };
       };
       const myOut = out(ml, mr).filter(Boolean);
       const theirOut = out(tl, tr).filter(Boolean);
@@ -2624,6 +2648,7 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
           ...pos.me,
           protect_streak: keepOut(st.me, out(ml, mr)),
           cursed: Object.fromEntries(myOut.map((n) => [n, vol('me', n).cursed])),
+          flash_fire: Object.fromEntries(myOut.map((n) => [n, vol('me', n).flash_fire])),
           disabled: Object.fromEntries(myOut.map((n) => [n, vol('me', n).disabled])),
           traced: Object.fromEntries(myOut.map((n) => [n, vol('me', n).traced])),
           vol: Object.fromEntries(myOut.map((n) => [n, dVolMap[`0:${n}`] ?? {}])),

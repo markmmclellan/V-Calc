@@ -238,6 +238,7 @@ export interface Vol {
   acc?: number; // accuracy stage (-6..6)
   eva?: number; // evasion stage (-6..6): Minimize, Double Team...
   cursed?: boolean; // a Ghost's Curse: loses 1/4 of its max HP each turn while it stays in
+  flash_fire?: boolean; // Flash Fire took a Fire move: its Fire moves do 1.5x while it stays in
 }
 
 export const blankMarks = (): Marks => ({ ko: false, mega: false, gone: false, moves: [false, false, false, false], item: false, ability: false });
@@ -475,6 +476,7 @@ interface DoublesPlayMon {
   fainted_share: number; // how often it fainted over the runs
   protect_streak?: number; // Protects in a row up to this turn (its next one works 1 time in 3^n)
   cursed?: boolean; // a Ghost's Curse: loses 1/4 each turn while it stays in
+  flash_fire?: boolean; // Flash Fire took a Fire move (1.5x Fire moves while it stays in)
   traced?: string | null; // Trace: the ability it copied (while it stays in)
   disabled?: [string, number] | null; // the move it cannot use, and turns left
   last_move?: string | null; // the move it used last
@@ -573,7 +575,7 @@ export interface PlayMon {
 export interface PlaySide {
   active: string;
   mons: Record<string, PlayMon>;
-  vol: { yawn: boolean; encore?: string | null; taunt: boolean; substitute: boolean; trapped: boolean; confused: boolean; last_move?: string | null; first_move?: string | null; charging?: string | null; disabled?: string | null; transformed?: string | null; times_hit?: number; acc?: number; eva?: number; cursed?: boolean };
+  vol: { yawn: boolean; encore?: string | null; taunt: boolean; substitute: boolean; trapped: boolean; confused: boolean; last_move?: string | null; first_move?: string | null; charging?: string | null; disabled?: string | null; transformed?: string | null; times_hit?: number; acc?: number; eva?: number; cursed?: boolean; flash_fire?: boolean };
 }
 export interface PlaySideField {
   stealth_rock: boolean;

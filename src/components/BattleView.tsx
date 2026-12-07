@@ -95,6 +95,7 @@ const VOL_FX: [keyof Vol, string][] = [
   ['trapped', 'Trapped'],
   ['substitute', 'Substitute'],
   ['confused', 'Confused'],
+  ['flash_fire', 'Flash Fire'],
 ];
 
 const boostLabel = (v: number) => (v > 0 ? `+${v}` : `${v}`);
@@ -731,6 +732,7 @@ export default function BattleView(p: Props) {
     flag(p.volOf ? v.bound : sd.isBound, 'Partially trapped');
     flag(v.trapped, 'Trapped');
     flag(v.cursed, 'Cursed');
+    flag(v.flash_fire, 'Flash Fire boost');
     // Destiny Bond is up until it moves again: used last turn (or tapped on this turn's board)
     flag(v.last_move === 'Destiny Bond' && (v.last_move_turn ?? -9) >= p.turn - 1, 'Destiny Bond');
     if (v.charging && (v.charge_turn ?? p.turn) >= p.turn - 1) out.push([`Charging: ${v.charging}`, null]);

@@ -2769,6 +2769,17 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, ready, bringSig, busy, bring, sameAsLast]);
+  // Doubles too: which 4 and which 2 lead, started by itself once their six are in (once per pair of teams)
+  const dBringAsked = useRef('');
+  useEffect(() => {
+    if (singles || !open || up !== true || !bringSig || busy || sameAsLast || (dbring && dbring.sig === dSig) || dBringAsked.current === bringSig) return;
+    const t = window.setTimeout(() => {
+      dBringAsked.current = bringSig;
+      doDoublesBring();
+    }, 1200);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [singles, open, up, bringSig, busy, dbring, sameAsLast]);
 
   const useBring = (o: { bring: string[]; lead?: string }) => {
     if (phase === 'preview') {
@@ -3485,7 +3496,7 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
             {dbring && (
               <div className="ai-result">
                 {dbring.sig !== dSig && (
-                  <p className="ai-left">The teams changed since this answer: ask again.</p>
+                  <p className="ai-left">The teams changed since this answer{bringSig ? ': asking again…' : ': ask again.'}</p>
                 )}
                 {dbring.options.map((o, i) => (
                   <div key={i} className={'ai-bring' + (i === 0 ? ' top' : '')}>

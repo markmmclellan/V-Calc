@@ -1419,6 +1419,7 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
   useEffect(() => {
     setPlayChoice(['', '']);
     setHeld(['', '']);
+    setNeedPivot(null); // a "which came in?" question belongs to the board it was asked on
   }, [turn, mineActive && baseName(mineActive), theirActive && baseName(theirActive)]);
   // The bot's first suggestion of the turn stays on the menu: a board edit re-solves, and with options a point apart the
   // top one can flip each time, which looked like your pick changing on its own. A later, different suggestion is offered
@@ -1768,8 +1769,10 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
       if (!board) throw new Error(boardProblem);
       finalizeHits();
       setLive(true);
-      const mine = needPivot ? needPivot.chosen.__mine : sChosen(0);
-      const theirs = needPivot ? needPivot.chosen.__theirs : sChosen(1);
+      // the moves come with the pivot answer; a plain Play always plays what is picked on the menu now (a pivot question
+      // left open from an earlier board kept replaying that turn's moves: Golisopod's Swords Dance with Rillaboom out)
+      const mine = pivot.__mine || sChosen(0);
+      const theirs = pivot.__theirs || sChosen(1);
       if (!mine || !theirs) throw new Error('Pick what both sides did.');
       const snap: Snapshot = { teams: [fielded(0), fielded(1)], field, vol, marks, turn, timers, faints };
       const pos = { ...withTimers(board, 0, outFor.current.n), turn, game: gameId.current };
@@ -1790,6 +1793,7 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
       if (!rawBoard) throw new Error(boardProblem);
       setLive(true);
       if (side === 1) markAppeared(s);
+      setNeedPivot(null);
       const snap: Snapshot = { teams: [fielded(0), fielded(1)], field, vol, marks, turn, timers, faints };
       const pos = { ...withTimers(rawBoard, 0, outFor.current.n), turn, game: gameId.current };
       const r = await askSendIn(mineAll, pos, side === 0 ? 'me' : 'opp', baseName(s), teams[1].sets);
@@ -1829,6 +1833,7 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
   }, [open, ready, live, needLeads, mineActive?.species, theirActive?.species]);
   const undoPlay = () => {
     if (!played) return;
+    setNeedPivot(null);
     if (played.leads) setLeadsDone(false);
     const s = played.undo;
     setFaints(s.faints ?? [0, 0]);

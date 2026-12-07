@@ -1410,9 +1410,11 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
   // their top move, with Mega Evolution when the bot expects it
   const theirTop = freshSolve && [...freshSolve.theirs].sort((a, b) => b.prob - a.prob).find((t) => t.their_action !== 'Switch out');
   const theirTopLabel = theirTop && (theirTop.mega ?? 0) >= 0.5 && playOpts[1].includes(`${theirTop.their_action} + Mega Evolve`) ? `${theirTop.their_action} + Mega Evolve` : theirTop?.their_action;
+  // Nothing is picked before the bot has answered for this board: the first move of the set, lit up, read as the bot's
+  // prediction (their Heatran's Earth Power into your Air Balloon Heatran, on a turn that was never solved)
   const defaultPlay: [string, string] = [
-    (freshSolve && strip((tossUp(freshSolve)[0] ?? [...freshSolve.mine].sort((a, b) => b.mix - a.mix)[0])?.action ?? '')) || playOpts[0][0] || '',
-    theirTopLabel || playOpts[1][0] || '',
+    (freshSolve && strip((tossUp(freshSolve)[0] ?? [...freshSolve.mine].sort((a, b) => b.mix - a.mix)[0])?.action ?? '')) || '',
+    (freshSolve && theirTopLabel) || '',
   ];
   // a new turn or a switch: back to the bot's suggestions (an edit mid-turn keeps what you picked)
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1475,6 +1477,7 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
           What will {sd ? 'their ' : ''}
           <b>{baseName(who)}</b> do?
         </div>
+        {!freshSolve && <div className="sd-nosolve">No bot answer for this board yet: pick what happened, or press Solve first.</div>}
         {newer(sd) && (
           <button className="link sd-newer" onClick={() => setHeld((h) => (sd === 0 ? [newer(0)!, h[1]] : [h[0], newer(1)!]))} title="The bot re-solved after the board changed and now prefers this">
             Updated advice: {newer(sd)} (use it)
@@ -1531,7 +1534,7 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
       return (
         <div key={sd} className={'sd-row' + (sd === sStep ? ' now' : '')}>
           <button className="link" onClick={() => setSStep(sd)} title="Change this one">
-            <b>{who ? baseName(who) : ''}</b>: {sChosen(sd)}
+            <b>{who ? baseName(who) : ''}</b>: {sChosen(sd) || '(pick)'}
           </button>
           {newer(sd) && (
             <button className="link sd-newer" onClick={() => setHeld((h) => (sd === 0 ? [newer(0)!, h[1]] : [h[0], newer(1)!]))} title="The bot re-solved after the board changed and now prefers this">

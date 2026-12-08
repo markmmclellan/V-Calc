@@ -2274,6 +2274,10 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
       const before = dLogTurn.current === turn ? (dPlayed?.events ?? []) : [];
       dLogTurn.current = turn;
       applyDoubles({ ...r, events: [...before, `${baseName(x)} sent in:`, ...r.events] }, snap);
+      // a replacement belongs to the turn that follows (as in singles): the new board it leaves is not a turn gone by.
+      // Without this the next answer counted a turn, so weather, Tailwind, screens... lost one turn too many
+      // (2026-12-08: Snow 1 turn left -> 0 after both replacements)
+      dPlayedTurn.current = turn;
     });
   // Turn 1: the leads come out (Intimidate, weather / terrain, seeds) by themselves once all four are out, as in singles
   const [dLeadsDone, setDLeadsDone] = useState(false);

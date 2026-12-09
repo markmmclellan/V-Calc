@@ -2688,6 +2688,24 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dAuto, dKeyNow, busy, up, open, singles, needDLeads]);
+  // after a played turn, the board you correct by hand (HP, faints, items...) is logged a few seconds after you stop, once
+  // per change, as singles does: the review then shows how the turn really went, the last one of the game too
+  const dLoggedKey = useRef('');
+  useEffect(() => {
+    if (singles || !open || up !== true || !dPlayed || dPlayed.events?.[0] === 'Leads come in:' || !dKeyNow || dLoggedKey.current === dKeyNow) return;
+    const t = window.setTimeout(() => {
+      let b: ReturnType<typeof doublesBoard>;
+      try {
+        b = doublesBoard();
+      } catch {
+        return;
+      }
+      dLoggedKey.current = dKeyNow;
+      logBoard(mineAll, b as unknown as Parameters<typeof logBoard>[1]).catch(() => {});
+    }, 4000);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dKeyNow, dPlayed, open, up, singles]);
   const dOptsFor = useRef('');
   const dFieldWas = useRef<string[][] | null>(null);
   useEffect(() => {

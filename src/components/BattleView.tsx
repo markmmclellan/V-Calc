@@ -155,13 +155,16 @@ const shown = (s: PokemonSet, mega: boolean) =>
 /** Showdown's field effect images. */
 const FX = 'https://play.pokemonshowdown.com/fx';
 
-/** An HP bar you set by clicking or dragging along it. */
-function HpBar({ pct, onSet }: { pct: number; onSet: (pct: number) => void }) {
+/** An HP bar you set by clicking or dragging along it: in whole percents, or in whole HP points when `max` (your own
+ * Pokémon, whose HP the game shows exactly) is given, so every HP value can be reached (1% of 207 HP is about 2). */
+function HpBar({ pct, onSet, max }: { pct: number; onSet: (pct: number) => void; max?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const at = (x: number) => {
     const r = ref.current?.getBoundingClientRect();
     if (!r) return;
-    onSet(Math.max(1, Math.min(100, Math.round(((x - r.left) / r.width) * 100))));
+    const f = (x - r.left) / r.width;
+    if (max) onSet((Math.max(1, Math.min(max, Math.round(f * max))) / max) * 100);
+    else onSet(Math.max(1, Math.min(100, Math.round(f * 100))));
   };
   return (
     <div
@@ -468,7 +471,7 @@ export default function BattleView(p: Props) {
           </span>
         </div>
         <div className="bv-hprow">
-          <HpBar pct={pct} onSet={(n) => p.patchSet(side, s, { hpPercent: n })} />
+          <HpBar pct={pct} max={max || undefined} onSet={(n) => p.patchSet(side, s, { hpPercent: n })} />
           {max ? (
             <span className="bv-hptext">
               <NumBox label="HP" value={Math.max(0, Math.round((pct * max) / 100))} max={max} onSet={(n) => p.patchSet(side, s, { hpPercent: (n / max) * 100 })} />/{max}

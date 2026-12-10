@@ -108,14 +108,18 @@ const stageMult = (v: number, thirds = false) => {
 };
 const hpColor = (pct: number) => (pct > 50 ? 'var(--bv-green)' : pct > 20 ? 'var(--bv-yellow)' : 'var(--bv-red)');
 
-/** Your Pokémon from behind (Showdown's back sprite), falling back to the front one. */
+/** Your Pokémon from behind (Showdown's back sprite), falling back to the front one, mirrored so it faces their side
+ * (Showdown has no back sprites for the Legends Z-A Megas: they faced you). */
 function BackSprite({ species, size }: { species: string; size: number }) {
   const front = spriteSources(species);
-  const sources = [...front.map((u) => u.replace('/ani/', '/ani-back/').replace('/gen5/', '/gen5-back/')), ...front];
+  // back sprites from Showdown only: a sprite kept in V-Calc (the Z-A Megas) is a front one, and stood in for the back
+  // one unmirrored
+  const back = front.filter((u) => u.includes('/ani/') || u.includes('/gen5/')).map((u) => u.replace('/ani/', '/ani-back/').replace('/gen5/', '/gen5-back/'));
+  const sources = [...back, ...front];
   const [n, setN] = useState({ species, i: 0 });
   const i = n.species === species ? n.i : 0;
   if (!sources[i]) return null;
-  return <NaturalSprite src={sources[i]} size={size} onError={() => setN({ species, i: i + 1 })} />;
+  return <NaturalSprite src={sources[i]} size={size} flip={i >= back.length} onError={() => setN({ species, i: i + 1 })} />;
 }
 
 /** The opposing Pokémon (Showdown's animated front sprite, falling back to the static one). */
@@ -129,7 +133,7 @@ function FrontSprite({ species, size }: { species: string; size: number }) {
 
 /** A sprite at its own size, as Showdown shows them (a small Pokémon like Ditto stays small); only very large ones are
  * scaled down to fit the field. */
-function NaturalSprite({ src, size, onError }: { src: string; size: number; onError: () => void }) {
+function NaturalSprite({ src, size, onError, flip = false }: { src: string; size: number; onError: () => void; flip?: boolean }) {
   // every sprite scaled by the same factor, so sizes stay true to each other (Ditto small, Hippowdon big)
   const [dim, setDim] = useState<{ src: string; w: number; h: number } | null>(null);
   const k = 1.6;
@@ -141,7 +145,7 @@ function NaturalSprite({ src, size, onError }: { src: string; size: number; onEr
       src={src}
       alt=""
       draggable={false}
-      style={d ? { width: d.w * scale, height: d.h * scale } : { visibility: 'hidden' }}
+      style={d ? { width: d.w * scale, height: d.h * scale, ...(flip ? { transform: 'scaleX(-1)' } : {}) } : { visibility: 'hidden' }}
       onLoad={(e) => setDim({ src, w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
       onError={onError}
     />

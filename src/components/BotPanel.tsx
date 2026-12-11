@@ -2262,6 +2262,17 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
             .map(([n, m]) => [n, { cursed: !!m.cursed, flash_fire: !!m.flash_fire, disabled: m.disabled?.[0] ?? null, left: m.disabled?.[1], traced: m.traced ?? null }]),
         );
       dCarry.current = { turn: turn + 1, me: vols(r.me), opp: vols(r.opp) };
+      // Flash Fire set off this turn: show it on the battle view too (it was only kept for the bot, 2026-12-11)
+      setDVolMap((o) => {
+        let n = o;
+        for (const [sd, x] of [[0, r.me], [1, r.opp]] as const)
+          for (const [name, m] of Object.entries(x))
+            if (m.out != null && m.flash_fire && !o[`${sd}:${name}`]?.flash_fire) {
+              if (n === o) n = { ...o };
+              n[`${sd}:${name}`] = { ...(o[`${sd}:${name}`] ?? {}), who: name, flash_fire: true };
+            }
+        return n;
+      });
       dLogTurn.current = turn + 1;
       // what the turn settled replaces your marks
       setDManual({});
@@ -3321,7 +3332,14 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
               <div className="ai-result">
                 {dTurnRes.options && dTurnRes.options.length > 0 && (
                   <div className="ai-together">
-                    <h4>Play this (both together)</h4>
+                    <h4>
+                      Play this (both together)
+                      {dTurnRes.endgame && (
+                        <span className="ai-endgame" title="Few Pokémon left: every likely option for both sides is played out to the end of the game, not just a few turns deep">
+                          Endgame: played to the end
+                        </span>
+                      )}
+                    </h4>
                     {dTurnRes.options
                       .filter((o, i) => i < 5 && (i === 0 || o.mix >= 0.02 || i < 3))
                       .map((o, i) => (

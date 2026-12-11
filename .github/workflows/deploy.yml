@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   # Rebuild on a schedule so the published op.gg data stays reasonably fresh.
-  # Be considerate: each run downloads ~260 pages from op.gg. Every 6 hours is plenty.
+  # Be considerate: each run downloads ~260 pages from op.gg. Every 2 hours, because GitHub often skips scheduled runs.
   schedule:
     - cron: '23 */2 * * *'
   workflow_dispatch:

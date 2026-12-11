@@ -2196,12 +2196,14 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
         throw new Error(`Their ${dOpts.field[1][ask]} switches to one not seen yet: tap who came in (under Switch), or what it did instead.`);
       }
       // their U-turn / Parting Shot...: who came in is what the game showed, not the engine's guess
-      if (dPivotNeeded('opp') && !dPivot.opp) throw new Error('Their switching move: pick who they sent in (then sends in), or "did not switch".');
+      if (dPivotNeeded('opp') && !dPivot.opp) throw new Error('Their switching move: pick who they sent in (They then send in), or "did not switch".');
+      // yours too: who came in is your choice in the game, not the engine's guess (it used to send in "the healthiest")
+      if (dPivotNeeded('me') && dPivotChoices('me').length && !dPivot.me) throw new Error('Your switching move: pick who you sent in (You then send in, above Play), or "did not switch".');
       const b = doublesBoard(takeDoublesHits());
       const snap: DSnap = { teams: [fielded(0), fielded(1)], field, marks, turn, timers, dvol: dVolMap, streak: dStreak.current, carry: dCarry.current };
       const leadsFirst = needDLeads;
       dSentNow.current = { turn: -1, who: [] };
-      const pivotTo = { ...dPivot, opp: dPivot.opp === NO_SWITCH ? '' : dPivot.opp };
+      const pivotTo = { me: dPivot.me === NO_SWITCH ? '' : dPivot.me, opp: dPivot.opp === NO_SWITCH ? '' : dPivot.opp };
       const r = await askDoublesPlay(mineAll, { ...b, just_in: dMarkFresh(turn), pivot_to: pivotTo, outcomes: dOutcome, leads_first: leadsFirst }, dPick.me, dPick.opp);
       if (leadsFirst) setDLeadsDone(true);
       setDOutcome({ me: [{}, {}], opp: [{}, {}] });
@@ -3058,10 +3060,14 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
                   <div key={'pv' + side}>
                     {dPivotNeeded(side) && (
                       <label>
-                        then sends in
-                        <select value={dPivot[side]} onChange={(e) => setDPivot((v) => ({ ...v, [side]: e.target.value }))}>
-                          {side === 'me' ? <option value="">(the healthiest)</option> : <option value="">(pick who came in)</option>}
-                          {side === 'opp' && <option value={NO_SWITCH}>(did not switch)</option>}
+                        {side === 'me' ? 'You then send in' : 'They then send in'}
+                        <select
+                          className={dPivot[side] ? '' : 'ai-next'}
+                          value={dPivot[side]}
+                          onChange={(e) => setDPivot((v) => ({ ...v, [side]: e.target.value }))}
+                        >
+                          <option value="">{side === 'me' ? '(pick who you sent in)' : '(pick who came in)'}</option>
+                          <option value={NO_SWITCH}>(did not switch)</option>
                           {dPivotChoices(side).map((n) => (
                             <option key={n} value={n}>
                               {n}

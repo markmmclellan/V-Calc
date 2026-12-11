@@ -1049,6 +1049,8 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
       next[side] = { ...old[side], sets: old[side].sets.map((x) => (x === s ? { ...x, ...patch } : x)) };
       return next;
     });
+  // doubles: an out Pokémon you tapped, to be replaced by the next one you tap (per side)
+  const [dSwap, setDSwap] = useState<[string, string]>(['', '']);
   const sendOut = (side: 0 | 1, s: PokemonSet) => {
     if (side === 1 && phase === 'battle' && !oppLeadsReady) {
       const name = baseName(s);
@@ -1082,17 +1084,43 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
       setLive(true);
       if (side === 1) markAppeared(s);
       const at = onField[side];
-      // (a tap is the panel's move even when V-Calc already has that one selected: you were looking at it)
       const i0 = teams[side].sets.indexOf(s);
-      if (i0 >= 0 && i0 !== at.active && i0 !== at.partner) panelMoved.current[side] = true;
+      // tapping one that is out picks it to be replaced (a wrong one, left or right); the next tap is who goes there.
+      // Tapping it again cancels.
+      if (i0 >= 0 && (i0 === at.active || i0 === at.partner)) {
+        setDSwap((v) => {
+          const n: [string, string] = [v[0], v[1]];
+          n[side] = n[side] === baseName(s) ? '' : baseName(s);
+          return n;
+        });
+        return;
+      }
+      // (a tap is the panel's move even when V-Calc already has that one selected: you were looking at it)
+      if (i0 >= 0) panelMoved.current[side] = true;
+      const swap = dSwap[side];
+      setDSwap((v) => {
+        const n: [string, string] = [v[0], v[1]];
+        n[side] = '';
+        return n;
+      });
       setTeams((old) => {
         const t: Team = { ...old[side], active: at.active, partner: at.partner };
         const i = t.sets.indexOf(s);
         if (i < 0 || i === t.active || i === t.partner) return old;
         const down = (k: number | undefined) => k == null || !t.sets[k]?.species || t.sets[k].hpPercent <= 0 || mark(side, t.sets[k]).ko;
         const next: [Team, Team] = [old[0], old[1]];
-        // the left slot when it is down; else the right one when it is down or empty; else the left one
-        next[side] = down(t.active) ? { ...t, active: i } : down(t.partner) ? { ...t, partner: i } : { ...t, active: i };
+        const named = (k: number | undefined) => k != null && !!swap && baseName(t.sets[k]) === swap;
+        // the one you picked to replace; else the left slot when it is down; else the right one when it is down or
+        // empty; else the left one
+        next[side] = named(t.active)
+          ? { ...t, active: i }
+          : named(t.partner)
+            ? { ...t, partner: i }
+            : down(t.active)
+              ? { ...t, active: i }
+              : down(t.partner)
+                ? { ...t, partner: i }
+                : { ...t, active: i };
         return next;
       });
       return;
@@ -2944,7 +2972,19 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
       </header>
 
       <div className="ai-body">
-        {!singles && <p className="hint">Doubles: tap two of each side's icons to put them out (left, then right).</p>}
+        {!singles && (
+          <p className="hint">
+            Doubles: tap two of each side's icons to put them out (left, then right). Wrong one out? Tap it, then tap who should be there.
+          </p>
+        )}
+        {!singles &&
+          ([0, 1] as const).map((sd) =>
+            dSwap[sd] ? (
+              <p key={'swap' + sd} className="ai-left">
+                {sd === 0 ? 'Your' : 'Their'} {dSwap[sd]}: tap who replaces it (or tap {dSwap[sd]} again to cancel).
+              </p>
+            ) : null,
+          )}
         {up === false && (
           <p className="ai-warn">
             The bot is not running. Double-click <b>start_gui.bat</b> in the ChampionsAI folder.

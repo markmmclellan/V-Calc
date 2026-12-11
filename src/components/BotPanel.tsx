@@ -3319,6 +3319,26 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
             {error && <p className="err">{error}</p>}
             {dTurnRes && (
               <div className="ai-result">
+                {dTurnRes.options && dTurnRes.options.length > 0 && (
+                  <div className="ai-together">
+                    <h4>Play this (both together)</h4>
+                    {dTurnRes.options
+                      .filter((o, i) => i < 5 && (i === 0 || o.mix >= 0.02 || i < 3))
+                      .map((o, i) => (
+                        <div key={i} className={'ai-bring' + (i === 0 ? ' top' : '')}>
+                          <div className="ai-opt-main">
+                            <strong>{[o.left, o.right].filter(Boolean).join('  +  ')}</strong>
+                            <span className="hint"> · {pct(o.win)} to win with it</span>
+                          </div>
+                          <Bar v={o.mix} />
+                          <span className="ai-pct">{pct(o.mix)}</span>
+                        </div>
+                      ))}
+                    <p className="hint">The % is how often to play each pair (mix it up when two are close).</p>
+                  </div>
+                )}
+                <details className="ai-eachside" open={!dTurnRes.options?.length || !dTurnRes.left?.species || !dTurnRes.right?.species}>
+                  <summary>Each Pokémon on its own</summary>
                 {(['left', 'right'] as const).map((k, slot) => {
                   const r = dTurnRes[k];
                   // an empty slot (yours fainted): its options are who to send in, each with a button that does it
@@ -3360,23 +3380,7 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
                     ))}
                   </div>
                 )}
-                {dTurnRes.options && dTurnRes.options.length > 0 && (
-                  <details open>
-                    <summary>Together (win chance against their likely choices)</summary>
-                    {dTurnRes.options
-                      .filter((o, i) => i < 5 && (i === 0 || o.mix >= 0.02 || i < 3))
-                      .map((o, i) => (
-                        <div key={i} className={'ai-bring' + (i === 0 ? ' top' : '')}>
-                          <div className="ai-opt-main">
-                            <span>{[o.left, o.right].filter(Boolean).join(' + ')}</span>
-                            <span className="hint"> · plays it {pct(o.mix)}</span>
-                          </div>
-                          <Bar v={o.win} />
-                          <span className="ai-pct">{pct(o.win)}</span>
-                        </div>
-                      ))}
-                  </details>
-                )}
+                </details>
                 {dTurnRes.theirs && dTurnRes.theirs.length > 0 && (
                   <details>
                     <summary>What they likely do</summary>
@@ -3387,7 +3391,7 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
                     ))}
                   </details>
                 )}
-                {dTurnRes.pairs && dTurnRes.pairs.length > 1 && (
+                {!dTurnRes.options?.length && dTurnRes.pairs && dTurnRes.pairs.length > 1 && (
                   <details>
                     <summary>Together</summary>
                     {dTurnRes.pairs.slice(0, 5).map((x, i) => (

@@ -895,3 +895,11 @@ td.v-loses, .bg-verdict.v-loses { background: color-mix(in srgb, var(--bad) 38%,
   border: 1px solid var(--border, #555); border-left: none; border-radius: 0 12px 12px 0; background: var(--panel-2, #2a2a2a); color: inherit; text-align: center; }
 .ai-chipwrap .ai-swap:only-child { border-left: 1px solid var(--border, #555); border-radius: 12px; width: auto; }
 .ai-swap:hover { background: var(--accent, #3a6ea5); }
+
+/* doubles: the pair to play is the main answer */
+.ai-together h4 { font-size: 15px; margin: 4px 0 6px; }
+.ai-together .ai-bring { padding: 6px 8px; }
+.ai-together .ai-bring strong { font-size: 15px; }
+.ai-together .ai-bring.top strong { font-size: 16px; }
+.ai-together .ai-pct { font-size: 15px; font-weight: 700; }
+.ai-eachside > summary { cursor: pointer; color: var(--muted, #9aa); font-size: 12px; margin-top: 6px; }

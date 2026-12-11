@@ -6,7 +6,7 @@ on:
   # Rebuild on a schedule so the published op.gg data stays reasonably fresh.
   # Be considerate: each run downloads ~260 pages from op.gg. Every 6 hours is plenty.
   schedule:
-    - cron: '23 */6 * * *'
+    - cron: '23 */2 * * *'
   workflow_dispatch:
 
 permissions:

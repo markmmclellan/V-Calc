@@ -177,6 +177,7 @@ const SAME_TURN_MS = 20_000;
 /** Time the bring check may take at team preview. */
 const BRING_SECS = 20;
 const D_AUTO_KEY = 'champions-calc:ai-doubles-auto:v1';
+const SETS_OPEN_KEY = 'vcalc.bot.theirSetsOpen';
 
 /** Illusion copies the last Pokémon picked at team preview: the pick order to follow. */
 const zoroarkNote = (as: string) =>
@@ -2672,6 +2673,9 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
       };
   };
   // Auto: ask again shortly after the board stops changing
+  // "Their sets: what you've seen": open unless you last closed it
+  const [setsOpen, setSetsOpen] = useState<boolean>(() => load(SETS_OPEN_KEY, true));
+  useEffect(() => save(SETS_OPEN_KEY, setsOpen), [setsOpen]);
   const [testMode, setTestModeRaw] = useState<boolean>(() => getTestMode());
   const setTestModeState = (on: boolean) => {
     setTestMode(on);
@@ -3496,7 +3500,7 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
           </section>
         )}
         {theirSeen.length > 0 && (
-          <details className="ai-theirsets">
+          <details className="ai-theirsets" open={setsOpen} onToggle={(e) => setSetsOpen(e.currentTarget.open)}>
             <summary>Their sets: what you've seen</summary>
             <p className="hint">Ticked by Play turn as moves, items and abilities show; unticked ones are guessed from usage data.</p>
             {theirSeen.map((s) => (

@@ -2005,7 +2005,7 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
   // A replacement is due while a side has a fainted Pokémon out on the board and someone left to send in, whatever the
   // bot's played turn said: one it knocked out that survived in the game (you gave it its HP back) plays on as usual,
   // and one it left standing that fainted in the game (you set it to 0) is replaced.
-  const dReplaceDue = ([0, 1] as const).some((sd) => {
+  const dReplaceOn = (sd: 0 | 1) => {
     const out = dSide(sd);
     const names = out.map((x) => (x ? baseName(x) : ''));
     const pool = sd === 0 ? (mine.length ? mine : mineAll.slice(0, 4)) : theirBench();
@@ -2013,7 +2013,10 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
       out.some((x) => !!x && (x.hpPercent <= 0 || mark(sd, x).ko)) &&
       pool.some((x) => !!x.species && x.hpPercent > 0 && !mark(sd, x).ko && !names.includes(baseName(x)))
     );
-  });
+  };
+  const dReplaceDue = dReplaceOn(0) || dReplaceOn(1);
+  // only theirs fainted: nothing for you to pick, you tap who they send in
+  const dReplaceMine = dReplaceOn(0);
   // `auto`: asked by itself (the board may not have your HP corrections yet, so the last turn's hits wait)
   const doDoublesTurn = (auto = false) => {
     if (phase === 'preview') return setError('Team preview: pick your bring and leads, then Start battle.');
@@ -3180,9 +3183,10 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
                 {dPlayed.winner != null && <p className="ai-left">{dPlayed.winner === 0 ? 'You win.' : 'They win.'}</p>}
               </div>
             )}
+            {dReplaceOn(1) && !dReplaceMine && <p className="ai-left">Their Pokémon fainted: tap who they send in (their icons). Nothing to pick on your side.</p>}
             <div className="ai-actions">
               <button className={'primary ai-main-btn' + (!dTurnRes ? ' ai-next' : '')} onClick={() => doDoublesTurn()} disabled={up !== true || !!busy}>
-                {dReplaceDue ? 'Pick my replacement' : 'Solve this turn'}
+                {dReplaceMine ? 'Pick my replacement' : 'Solve this turn'}
               </button>
               <button
                 className="ai-report"

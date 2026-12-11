@@ -2241,8 +2241,11 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
       applyDoubles(r, snap, true);
       // whoever is not out after the turn left the field: back in later, it is fresh again (Fake Out). Rillaboom
       // switched out and sent back in for a fainted partner before the next ask kept its old first turn and lost Fake Out
+      // (only one that left alive: one the engine knocked out may have survived in the game, and once you give it its
+      // HP back it has been out all along: Rillaboom KO'd by the engine's Heat Wave, put back by hand, was offered Fake
+      // Out the next turn, 2026-12-11)
       for (const [sd, x] of [[0, r.me], [1, r.opp]] as const)
-        for (const [n, m] of Object.entries(x)) if (m.out == null) delete dFresh.current[`${sd}:${n}`];
+        for (const [n, m] of Object.entries(x)) if (m.out == null && (m as { hp?: number }).hp !== 0) delete dFresh.current[`${sd}:${n}`];
       dPending.current = r.hits ?? null;
       // who Protected this turn (and still is out): their next Protect works 1 time in 3
       const streaks = (x: Record<string, { out: number | null; protect_streak?: number }>) =>

@@ -887,3 +887,11 @@ td.v-loses, .bg-verdict.v-loses { background: color-mix(in srgb, var(--bad) 38%,
 /* AI panel Test mode: nothing logged; the panel is outlined so it is not left on by mistake */
 .ai-testing { outline: 3px dashed #e0a100; outline-offset: -3px; }
 .ai-test.on { color: #e0a100; font-weight: 700; }
+
+/* AI panel: swap one of their moves / items / abilities in place (usage list) */
+.ai-chipwrap { display: inline-flex; align-items: stretch; gap: 0; }
+.ai-chipwrap .ai-toggle:not(:only-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.ai-swap { appearance: none; -webkit-appearance: none; width: 1.7em; padding: 0 0.3em; margin: 0; font-size: 0.85em; cursor: pointer;
+  border: 1px solid var(--border, #555); border-left: none; border-radius: 0 12px 12px 0; background: var(--panel-2, #2a2a2a); color: inherit; text-align: center; }
+.ai-chipwrap .ai-swap:only-child { border-left: 1px solid var(--border, #555); border-radius: 12px; width: auto; }
+.ai-swap:hover { background: var(--accent, #3a6ea5); }

@@ -2890,35 +2890,87 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
 
   if (!open) return null;
 
+  // Swap one of their moves, items or abilities right here (no scrolling up to the calc): the usage list for that
+  // species, most used first. What you pick counts as seen.
+  const usageOf = (s: PokemonSet) => {
+    const data = (meta ? metaFor(meta, baseName(s)) : undefined)?.data;
+    return singles ? data?.single ?? data?.double : data?.double ?? data?.single;
+  };
+  // `check` (moves): the typed name as the game spells it, or null when it is not one
+  const swapper = (key: string, title: string, rows: { name: string; usage: number }[], skip: string[], onPick: (v: string) => void, check?: (t: string) => string | null) => {
+    const opts = rows.filter((r) => r.name && !skip.includes(r.name));
+    const pick = (v: string) => {
+      if (!v) return;
+      if (v !== OTHER) return onPick(v);
+      const t = window.prompt(title.replace(/ \(it counts as seen\)$/, '') + ': type the name')?.trim();
+      if (!t) return;
+      const name = check ? check(t) : t;
+      if (!name) return setError(`"${t}" is not a move.`);
+      onPick(name);
+    };
+    return (
+      <select key={key} className="ai-swap" value="" title={title} aria-label={title} onChange={(e) => pick(e.target.value)}>
+        <option value="">▾</option>
+        {opts.map((r) => (
+          <option key={r.name} value={r.name}>
+            {r.name} {r.usage ? `(${Math.round(r.usage)}%)` : ''}
+          </option>
+        ))}
+        <option value={OTHER}>Other…</option>
+      </select>
+    );
+  };
+  const OTHER = '\u0000other';
   const seenChips = (s: PokemonSet) => {
     const m = mark(1, s);
+    const u = usageOf(s);
     const chips: ReactNode[] = [];
     s.moves.forEach((mv, i) => {
       if (!mv) return;
       chips.push(
-        <button key={'m' + i} className={'ai-toggle' + (m.moves[i] ? ' on' : '')} title="Tick moves you have seen it use" onClick={() => setMark(1, s, { moves: m.moves.map((x, j) => (j === i ? !x : x)) })}>
-          {mv}
-        </button>,
+        <span key={'m' + i} className="ai-chipwrap">
+          <button className={'ai-toggle' + (m.moves[i] ? ' on' : '')} title="Tick moves you have seen it use" onClick={() => setMark(1, s, { moves: m.moves.map((x, j) => (j === i ? !x : x)) })}>
+            {mv}
+          </button>
+          {swapper('sw', `Swap ${mv} for another move (it counts as seen)`, u?.moves ?? [], s.moves, (v) => {
+            patchSet(1, s, { moves: s.moves.map((x, j) => (j === i ? v : x)) });
+            setMark(1, s, { moves: m.moves.map((x, j) => (j === i ? true : x)), out: [...(m.out ?? []).filter((x) => x !== v), ...(m.out?.includes(mv) ? [] : [mv])] });
+          }, (t) => moveInfo(t)?.name ?? null)}
+        </span>,
       );
     });
-    if (s.item)
-      chips.push(
-        <button key="item" className={'ai-toggle' + (m.item ? ' on' : '')} title="You know it holds this item" onClick={() => setMark(1, s, { item: !m.item })}>
-          {s.item}
-        </button>,
-      );
+    chips.push(
+      <span key="item" className="ai-chipwrap">
+        {s.item && (
+          <button className={'ai-toggle' + (m.item ? ' on' : '')} title="You know it holds this item" onClick={() => setMark(1, s, { item: !m.item })}>
+            {s.item}
+          </button>
+        )}
+        {swapper('sw', s.item ? `Swap ${s.item} for another item (it counts as seen)` : 'Set its item (it counts as seen)', u?.items ?? [], s.item ? [s.item] : [], (v) => {
+          patchSet(1, s, { item: v });
+          setMark(1, s, { item: true });
+        })}
+      </span>,
+    );
     for (const mv of m.out ?? [])
       chips.push(
         <button key={'out' + mv} className="ai-toggle ai-out" title="You ruled this move out (you took it out of their set). Click to allow it again." onClick={() => setMark(1, s, { out: (m.out ?? []).filter((x) => x !== mv) })}>
           <s>{mv}</s> ✕
         </button>,
       );
-    if (s.ability)
-      chips.push(
-        <button key="ab" className={'ai-toggle' + (m.ability ? ' on' : '')} title="You know this is its ability" onClick={() => setMark(1, s, { ability: !m.ability })}>
-          {s.ability}
-        </button>,
-      );
+    chips.push(
+      <span key="ab" className="ai-chipwrap">
+        {s.ability && (
+          <button className={'ai-toggle' + (m.ability ? ' on' : '')} title="You know this is its ability" onClick={() => setMark(1, s, { ability: !m.ability })}>
+            {s.ability}
+          </button>
+        )}
+        {swapper('sw', 'Swap its ability (it counts as seen)', u?.abilities ?? [], s.ability ? [s.ability] : [], (v) => {
+          patchSet(1, s, { ability: v });
+          setMark(1, s, { ability: true });
+        })}
+      </span>,
+    );
     return chips;
   };
 

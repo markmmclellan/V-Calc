@@ -766,6 +766,7 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
     dCarry.current = { turn: -1, me: {}, opp: {} };
     dFresh.current = {};
     dLast.current = null;
+    dPlayUsed.current = false;
     setPhase('preview');
     setPrevSel({ bring: [], leads: [] });
     setPrevOpp([]);
@@ -2039,6 +2040,9 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
   // its own turn.
   const dLast = useRef<{ turnKey: string; hpKey: string; turn: number; at: number } | null>(null);
   const dPlayedTurn = useRef<number | null>(null);
+  // a turn of this game was played with Play: from then on only Play moves the turn on. Fixing HP after the engine KO'd
+  // one that lived counted as a new turn, and the extra turn ended Grassy Terrain a turn early (2026-12-11)
+  const dPlayUsed = useRef(false);
   const dKeysOf = (b: ReturnType<typeof doublesBoard>) => ({
     turnKey: JSON.stringify([b.me.hp, b.me.status, b.me.boosts, b.active_me, b.opp.map((o) => [o.species, o.hp, o.status, o.boosts]), b.active_opp, { ...b.field, turns: undefined }]),
     hpKey: JSON.stringify([b.me.hp, b.opp.map((o) => [o.species, o.hp]), b.active_me, b.active_opp]),
@@ -2049,7 +2053,7 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
     let t = turn;
     const l = dLast.current;
     if (dPlayedTurn.current === turn) dPlayedTurn.current = null;
-    else if (l && l.turn === turn && l.turnKey !== k.turnKey && (turn > 1 || l.hpKey !== k.hpKey) && now - l.at > SAME_TURN_MS) t = turn + 1;
+    else if (!dPlayUsed.current && l && l.turn === turn && l.turnKey !== k.turnKey && (turn > 1 || l.hpKey !== k.hpKey) && now - l.at > SAME_TURN_MS) t = turn + 1;
     if (t !== turn) setDTurn(t);
     dLast.current = { ...k, turn: t, at: now };
     return t;
@@ -2264,6 +2268,7 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
       // this turn is played: the next answer is for the next turn, counted here and not again
       setDTurn(turn + 1);
       dPlayedTurn.current = turn + 1;
+      dPlayUsed.current = true;
       setDTurnRes(null);
     });
   // Undo a played turn (or the leads coming in), as in singles

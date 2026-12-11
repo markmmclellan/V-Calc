@@ -2745,7 +2745,8 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
         return;
       }
       dLoggedKey.current = dKeyNow;
-      logBoard(mineAll, b as unknown as Parameters<typeof logBoard>[1]).catch(() => {});
+      // with who has just come in (Fake Out, first-turn moves), as the panel's own questions send it
+      logBoard(mineAll, { ...b, just_in: dFreshNow(turn) } as unknown as Parameters<typeof logBoard>[1]).catch(() => {});
     }, 4000);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps

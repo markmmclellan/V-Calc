@@ -868,3 +868,7 @@ td.v-loses, .bg-verdict.v-loses { background: color-mix(in srgb, var(--bad) 38%,
   .rp-game { grid-template-columns: 1fr auto; }
   .rp-game .rp-teams { grid-column: 1 / -1; white-space: normal; }
 }
+
+/* AI panel Test mode: nothing logged; the panel is outlined so it is not left on by mistake */
+.ai-testing { outline: 3px dashed #e0a100; outline-offset: -3px; }
+.ai-test.on { color: #e0a100; font-weight: 700; }

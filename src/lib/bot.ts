@@ -35,7 +35,27 @@ export function setBotUrl(url: string): string {
   return getBotUrl();
 }
 
+// Test mode (AI panel switch): every question is tagged as a test, and the bot server logs it apart, so it never shows
+// up in the review or its win/loss record. The bot answers the same.
+const TEST_KEY = 'vcalc.bot.test';
+export function getTestMode(): boolean {
+  try {
+    return localStorage.getItem(TEST_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+export function setTestMode(on: boolean): void {
+  try {
+    if (on) localStorage.setItem(TEST_KEY, '1');
+    else localStorage.removeItem(TEST_KEY);
+  } catch {
+    /* private mode: stays off */
+  }
+}
+
 async function call<T>(path: string, body?: unknown, timeoutMs = 600_000): Promise<T> {
+  if (body && typeof body === 'object' && !Array.isArray(body) && getTestMode()) body = { ...(body as object), test: true };
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
   let res: Response;

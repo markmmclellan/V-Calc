@@ -38,6 +38,8 @@ import {
   blankMarks,
   buildPosition,
   getBotUrl,
+  getTestMode,
+  setTestMode,
   pingBot,
   type BringCheck,
   type Marks,
@@ -2670,6 +2672,11 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
       };
   };
   // Auto: ask again shortly after the board stops changing
+  const [testMode, setTestModeRaw] = useState<boolean>(() => getTestMode());
+  const setTestModeState = (on: boolean) => {
+    setTestMode(on);
+    setTestModeRaw(on);
+  };
   const [dAuto, setDAuto] = useState<boolean>(() => load(D_AUTO_KEY, false));
   useEffect(() => save(D_AUTO_KEY, dAuto), [dAuto]);
   const dAutoKey = useRef('');
@@ -2884,9 +2891,13 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
   const theirSeen = theirs.filter((s) => appeared(s, mark(1, s), !!theirActive && baseName(s) === baseName(theirActive)));
 
   return (
-    <section className="ai-wide" aria-label="AI advice" ref={rootRef}>
+    <section className={'ai-wide' + (testMode ? ' ai-testing' : '')} aria-label="AI advice" ref={rootRef}>
       <header className="ai-dock-head">
         <h2>AI advice</h2>
+        <label className={'check ai-test' + (testMode ? ' on' : '')} title="Test mode: try things out without it being logged as a game. The bot answers the same, but nothing shows up in the review or its win/loss record. Turn it off before a real game.">
+          <input type="checkbox" checked={testMode} onChange={(e) => setTestModeState(e.target.checked)} />
+          {testMode ? 'TEST: not logged' : 'Test'}
+        </label>
         {singles ? (
           <label className="check ai-auto" title="Solve again by itself a moment after you change the board">
             <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />

@@ -28,6 +28,8 @@ export interface MoveInfo {
   type: string;
   category: 'Physical' | 'Special' | 'Status';
   bp: number;
+  /** it has a chance extra effect (flinch, burn, stat drop...): the bot's played turn assumes a rare one did not happen */
+  extra?: boolean;
 }
 
 const moveCache = new Map<string, MoveInfo | null>();
@@ -44,7 +46,7 @@ export function moveInfo(name: string): MoveInfo | undefined {
   if (info === undefined) {
     try {
       const m = gen.moves.get(id) ? new Move(gen, name) : undefined;
-      info = m ? { name: m.name, type: m.type, category: m.category as MoveInfo['category'], bp: m.bp ?? 0 } : null;
+      info = m ? { name: m.name, type: m.type, category: m.category as MoveInfo['category'], bp: m.bp ?? 0, extra: !!m.secondaries } : null;
     } catch {
       info = null;
     }

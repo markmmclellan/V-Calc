@@ -261,9 +261,11 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
   const [dReported, setDReported] = useState('');
   // Play turn: what you saw happen to each of the four's moves (First / Missed / Crit / Didn't move), as in singles
   // (a spread move: missed / crit per target, by name)
-  type DOut = Outcome & { miss_on?: string[]; crit_on?: string[] };
+  // effect_on: its move's chance extra effect (flinch, burn, stat drop...) happened on these; the bot otherwise takes the
+  // usual outcome (a rare effect does not happen)
+  type DOut = Outcome & { miss_on?: string[]; crit_on?: string[]; effect_on?: string[] };
   const [dOutcome, setDOutcome] = useState<{ me: DOut[]; opp: DOut[] }>({ me: [{}, {}], opp: [{}, {}] });
-  const toggleDOn = (side: 'me' | 'opp', k: number, f: 'miss_on' | 'crit_on', who: string) =>
+  const toggleDOn = (side: 'me' | 'opp', k: number, f: 'miss_on' | 'crit_on' | 'effect_on', who: string) =>
     setDOutcome((o) => {
       const n = { me: o.me.map((x) => ({ ...x })), opp: o.opp.map((x) => ({ ...x })) };
       const cur = n[side][k][f] ?? [];
@@ -674,11 +676,17 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
         {l}
       </button>
     );
-    const per = (f: 'miss_on' | 'crit_on', l: string, who: string) => (
+    const per = (f: 'miss_on' | 'crit_on' | 'effect_on', l: string, who: string) => (
       <button
         key={f + who}
         className={'bv-tag' + (dOutcome[side][k][f]?.includes(who) ? ' on' : '')}
-        title={f === 'miss_on' ? `It missed ${who} (and hit the others)` : `Its hit on ${who} was a critical hit`}
+        title={
+          f === 'miss_on'
+            ? `It missed ${who} (and hit the others)`
+            : f === 'crit_on'
+              ? `Its hit on ${who} was a critical hit`
+              : `Its extra effect happened on ${who} (flinch, burn, paralysis, stat drop...). Without this the bot takes the usual outcome: a rare effect did not happen`
+        }
         onClick={() => toggleDOn(side, k, f, who)}
       >
         {l} {who}
@@ -697,6 +705,19 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
             return nx;
           }),
         )}
+        {moveInfo(dLabelMove(side, k))?.extra &&
+          (spread.length
+            ? spread.map((w) => per('effect_on', 'Effect', w))
+            : (() => {
+                // the one it was aimed at, as the field names it (a Mega's form name)
+                const opt = dOpts?.[side][k].find((o) => o.index === dPick?.[side][k]);
+                const t = opt ? parseAct(opt).target.replace(/^ally /, '') : '';
+                const ally = !!opt && parseAct(opt).target.startsWith('ally ');
+                const row = dOpts?.field[(side === 'me') === !ally ? 1 : 0] ?? [];
+                const base = (n: string) => baseForMega(n)?.base ?? n;
+                const who = row.find((x) => x && base(x) === base(t)) ?? t;
+                return who ? per('effect_on', 'Effect', who) : null;
+              })())}
         {STALL_MOVES.has(dLabelMove(side, k)) && one('stall_ok', 'Worked', STALL_TIP)}
         {one('no_move', "Didn't move", 'Flinched, fully paralysed, asleep... it did not move this turn')}
       </span>

@@ -157,8 +157,14 @@ const FX = 'https://play.pokemonshowdown.com/fx';
 
 /** An HP bar you set by clicking or dragging along it: in whole percents, or in whole HP points when `max` (your own
  * Pokémon, whose HP the game shows exactly) is given, so every HP value can be reached (1% of 207 HP is about 2). */
+// HP is set by dragging along the bar, never by a tap: a tap while picking a target set their Garchomp from 27% to 80%
+// mid-game (2026-12-13). The drag counts once the pointer has moved this far from where it went down.
+const HP_DRAG_PX = 8;
+
 function HpBar({ pct, onSet, max }: { pct: number; onSet: (pct: number) => void; max?: number }) {
   const ref = useRef<HTMLDivElement>(null);
+  const start = useRef<number | null>(null);
+  const dragging = useRef(false);
   const at = (x: number) => {
     const r = ref.current?.getBoundingClientRect();
     if (!r) return;
@@ -170,12 +176,26 @@ function HpBar({ pct, onSet, max }: { pct: number; onSet: (pct: number) => void;
     <div
       ref={ref}
       className="bv-hp"
-      title="Click or drag to set HP"
+      title="Drag along the bar to set HP (or type it in the box)"
       onPointerDown={(e) => {
         (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+        start.current = e.clientX;
+        dragging.current = false;
+      }}
+      onPointerMove={(e) => {
+        if (start.current == null || !(e.buttons & 1)) return;
+        if (!dragging.current && Math.abs(e.clientX - start.current) < HP_DRAG_PX) return;
+        dragging.current = true;
         at(e.clientX);
       }}
-      onPointerMove={(e) => e.buttons === 1 && at(e.clientX)}
+      onPointerUp={() => {
+        start.current = null;
+        dragging.current = false;
+      }}
+      onPointerCancel={() => {
+        start.current = null;
+        dragging.current = false;
+      }}
     >
       <span style={{ width: `${pct}%`, background: hpColor(pct) }} />
     </div>

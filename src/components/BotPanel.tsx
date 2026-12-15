@@ -318,9 +318,11 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
     dTouched.current = { ...(dTouched.current.turn === turn ? dTouched.current : { turn, picks: {} }) };
     const whoK = dOpts?.field[side === 'me' ? 0 : 1][k] ?? '';
     dTouched.current.picks = { ...dTouched.current.picks, [`${side}:${whoK}`]: { who: whoK, action: hit.o.action } };
+    const same = dPick?.[side][k] === hit.o.index;
     setDPick((p) => (p ? { ...p, [side]: p[side].map((x, j) => (j === k ? hit.o.index : x)) } : p));
-    // another choice: what was ticked for the old one goes
-    setDOutcome((o) => ({ ...o, [side]: o[side].map((x, j) => (j === k ? {} : x)) }));
+    // another choice: what was ticked for the old one goes. The same choice again keeps it: stepping through the
+    // chooser after ticking "Effect Heatran-Mega" on their Blizzard wiped the tick, so the freeze was never sent (2026-12-15)
+    if (!same) setDOutcome((o) => ({ ...o, [side]: o[side].map((x, j) => (j === k ? {} : x)) }));
   };
   // Showdown's way: one Pokémon at a time ("What will X do?"), then "Where should X aim <move>?" for a move with a
   // choice of target; yours first, then theirs; then Play. Each starts on the bot's pick.

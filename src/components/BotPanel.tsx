@@ -2246,7 +2246,10 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
   const doDoublesPlay = () =>
     run('Playing the turn…', async () => {
       if (!dOpts || !dPick) throw new Error('The menus are still loading.');
-      const ask = [0, 1].find((k) => dUnseenSwitch(k));
+      // marked "Didn't move" (Fake Out flinch, sleep...): it neither switched nor moved, so there is no one to name.
+      // Its menu choice becomes any move of its (Didn't move skips it) instead of the switch the bot expected (2026-12-17)
+      const stayed = (k: number) => dUnseenSwitch(k) && !!dOutcome.opp[k].no_move;
+      const ask = [0, 1].find((k) => dUnseenSwitch(k) && !stayed(k));
       if (ask != null) {
         const i = dSlots.findIndex((x) => x.side === 'opp' && x.k === ask);
         if (i >= 0) setDStep(i);
@@ -2262,7 +2265,8 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
       const leadsFirst = needDLeads;
       dSentNow.current = { turn: -1, who: [] };
       const pivotTo = { me: dPivot.me === NO_SWITCH ? '' : dPivot.me, opp: dPivot.opp === NO_SWITCH ? '' : dPivot.opp };
-      const r = await askDoublesPlay(mineAll, { ...b, just_in: dMarkFresh(turn), pivot_to: pivotTo, outcomes: dOutcome, leads_first: leadsFirst }, dPick.me, dPick.opp);
+      const oppPick = dPick.opp.map((x, k) => (stayed(k) ? (dOpts.opp[k].find((o) => !o.action.startsWith('Switch to '))?.index ?? x) : x));
+      const r = await askDoublesPlay(mineAll, { ...b, just_in: dMarkFresh(turn), pivot_to: pivotTo, outcomes: dOutcome, leads_first: leadsFirst }, dPick.me, oppPick);
       if (leadsFirst) setDLeadsDone(true);
       setDOutcome({ me: [{}, {}], opp: [{}, {}] });
       applyDoubles(r, snap, true);

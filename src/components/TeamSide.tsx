@@ -95,7 +95,10 @@ export default function TeamSide({ title, team, onChange, meta, format, side }: 
   const matches = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!meta || !q) return [];
-    return meta.entries.filter((e) => e.displayName.toLowerCase().includes(q)).slice(0, 8);
+    // names that start with what was typed come first ("arch" is Archaludon before Garchomp), each group in usage order
+    const hits = meta.entries.filter((e) => e.displayName.toLowerCase().includes(q));
+    const starts = (e: (typeof hits)[number]) => e.displayName.toLowerCase().startsWith(q);
+    return [...hits.filter(starts), ...hits.filter((e) => !starts(e))].slice(0, 8);
   }, [meta, search]);
 
   const doImport = (replace: boolean) => {

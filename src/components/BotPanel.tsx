@@ -1471,16 +1471,16 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
     setHeld(['', '']);
     setNeedPivot(null); // a "which came in?" question belongs to the board it was asked on
   }, [turn, mineActive && baseName(mineActive), theirActive && baseName(theirActive)]);
-  // The bot's first suggestion of the turn stays on the menu: a board edit re-solves, and with options a point apart the
-  // top one can flip each time, which looked like your pick changing on its own. A later, different suggestion is offered
-  // as a hint to tap instead.
+  // The menu follows the bot's LATEST answer (what you picked yourself stays). It used to keep the turn's first
+  // suggestion, which was solved on the board before you fixed what luck changed (HP...), so after your fixes the
+  // headline named one move and the menu another (2026-12-24). `held` only bridges the moment a re-solve is running.
   const [held, setHeld] = useState<[string, string]>(['', '']);
   useEffect(() => {
     if (!freshSolve) return;
-    setHeld((h) => (h[0] && h[1] ? h : [h[0] || defaultPlay[0], h[1] || defaultPlay[1]]));
+    setHeld((h) => [defaultPlay[0] || h[0], defaultPlay[1] || h[1]]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [freshSolve, defaultPlay[0], defaultPlay[1]]);
-  const suggested = (sd: 0 | 1) => (held[sd] && playOpts[sd].includes(held[sd]) ? held[sd] : defaultPlay[sd]);
+  const suggested = (sd: 0 | 1) => (defaultPlay[sd] && playOpts[sd].includes(defaultPlay[sd]) ? defaultPlay[sd] : held[sd] && playOpts[sd].includes(held[sd]) ? held[sd] : defaultPlay[sd]);
   /** The latest solve now prefers another option than the one held on the menu (and you have not picked yourself). */
   const newer = (sd: 0 | 1) => (freshSolve && !playChoice[sd] && held[sd] && defaultPlay[sd] && defaultPlay[sd] !== suggested(sd) ? defaultPlay[sd] : null);
 

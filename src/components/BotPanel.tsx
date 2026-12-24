@@ -2211,7 +2211,11 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
   const dPivotNeeded = (side: 'me' | 'opp') => dPicked(side).some((l) => PIVOTS.includes(moveOf(l)));
   const dPivotChoices = (side: 'me' | 'opp'): string[] => {
     const revive = dPicked(side).some((l) => moveOf(l) === 'Revival Blessing');
-    const out = dSide(side === 'me' ? 0 : 1).map((s) => (s ? baseName(s) : ''));
+    // switches happen before moves: a partner switched out this turn is back on the bench (a U-turn can bring it straight
+    // back in), and who it switched in is on the field
+    const picked = dPicked(side);
+    const sw = (l: string) => (l.startsWith('Switch to ') ? baseName(l.slice('Switch to '.length).trim()) : '');
+    const out = dSide(side === 'me' ? 0 : 1).map((s, k) => (s && !sw(picked[k]) ? baseName(s) : sw(picked[k])));
     const pool = side === 'me' ? mine : theirs;
     return pool.filter((s) => !out.includes(baseName(s)) && (revive ? s.hpPercent <= 0 : s.hpPercent > 0)).map(baseName);
   };

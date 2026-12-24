@@ -661,6 +661,7 @@ td.v-loses, .bg-verdict.v-loses { background: color-mix(in srgb, var(--bad) 38%,
 .ai-play { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0; padding: 6px 8px; border: 1px dashed var(--line); border-radius: 8px; }
 .ai-play label { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
 .ai-play select { max-width: 210px; }
+.ai-pivot-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-left: auto; padding: 6px 10px; border: 2px solid #e8b400; border-radius: 8px; font-weight: 600; }
 .ai-outcome { display: inline-flex; gap: 3px; }
 .ai-theirsend { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .ai-theirsend button { font-size: 12px; padding: 3px 10px; }

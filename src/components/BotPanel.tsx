@@ -150,15 +150,6 @@ const lineLabel = (a: string) => (a.includes(' -> ') ? a.replace(' -> ', ' now, 
 const megaNote = (m?: number) => (m == null || m < 0.05 ? '' : m >= 0.95 ? ' + Mega' : ` + Mega ${Math.round(m * 100)}%`);
 /** Options this close (win chance against their likely play) are a toss-up: the simulation cannot tell them apart. */
 const CLOSE = 0.02;
-/** The options the simulation can't tell apart (2+ within CLOSE of the best against their likely play), the safest
- * (best worst case) first, at most three. The turn solver's numbers carry a point or two of noise, so a split such as
- * "89% / 11%" between them means nothing; exact endgame results are not noisy and keep their pick. */
-const tossUp = (r: SolveResult) => {
-  if (r.endgame || !r.mine.length) return [];
-  const top = Math.max(...r.mine.map((x) => x.vs_their_play));
-  const t = r.mine.filter((x) => x.vs_their_play >= top - CLOSE).sort((a, b) => b.worst - a.worst || b.vs_their_play - a.vs_their_play);
-  return t.length >= 2 ? t.slice(0, 3) : [];
-};
 const Bar = ({ v }: { v: number }) => (
   <div className="ai-bar">
     <span style={{ width: `${Math.max(0, Math.min(1, v)) * 100}%` }} />
@@ -1468,7 +1459,9 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
   // Nothing is picked before the bot has answered for this board: the first move of the set, lit up, read as the bot's
   // prediction (their Heatran's Earth Power into your Air Balloon Heatran, on a turn that was never solved)
   const defaultPlay: [string, string] = [
-    (freshSolve && strip((tossUp(freshSolve)[0] ?? [...freshSolve.mine].sort((a, b) => b.mix - a.mix)[0])?.action ?? '')) || '',
+    // the bot's pick (the Pick column's top), the same one the headline names: the toss-up's "safest" was filled in
+    // before, so the box, the headline and the table named three different moves (2026-12-24)
+    (freshSolve && strip([...freshSolve.mine].sort((a, b) => b.mix - a.mix)[0]?.action ?? '')) || '',
     (freshSolve && theirTopLabel) || '',
   ];
   // a new turn or a switch: back to the bot's suggestions (an edit mid-turn keeps what you picked)
@@ -3016,17 +3009,52 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
     return chips;
   };
 
+  // singles: who came in after a switching move (or Revival Blessing), asked in the Play box in place of the Play
+  // button (it was asked in the advice column, where it went unseen and Play was clicked again: 2026-12-24)
+  const pivotAsk = () =>
+    needPivot && (
+            <div className="ai-pivot-ask">
+              <span>
+                {needPivot.kind === 'revive'
+                  ? needPivot.side === 'me'
+                    ? 'Revival Blessing: which of yours comes back?'
+                    : 'Revival Blessing: which of theirs comes back?'
+                  : needPivot.side === 'me'
+                    ? 'Which of yours came in?'
+                    : 'Which of theirs came in?'}
+              </span>
+              {(() => {
+                // your switching move (Flip Turn, U-turn...): Solve scored "<move> -> Switch to X" for each one on the
+                // bench against their likely play, which is the choice the game asks before their move is seen
+                const win: Record<string, number> = {};
+                if (needPivot.side === 'me' && needPivot.kind !== 'revive' && solved) {
+                  const pre = `${needPivot.chosen.__mine} -> Switch to `;
+                  for (const r of solved.mine) if (r.action.startsWith(pre)) win[r.action.slice(pre.length)] = r.vs_their_play;
+                }
+                const best = Object.keys(win).sort((a, b) => win[b] - win[a])[0];
+                return needPivot.options.map((o) => (
+                  <button key={o} className={o === best ? 'on' : ''} title={win[o] != null ? 'Win chance with this one coming in, against their likely play' : undefined}
+                    onClick={() => doPlay({ ...needPivot.chosen, [needPivot.side]: o })}>
+                    {o}
+                    {win[o] != null ? ` ${pct(win[o])}${o === best ? ' ★' : ''}` : ''}
+                  </button>
+                ));
+              })()}
+              <button onClick={() => setNeedPivot(null)}>Cancel</button>
+            </div>
+    );
   const resultStale = (k: string) => k !== coreKey;
   /** Options the bot left out of its pick that do almost as well (within CLOSE) against their likely play. (The options
    * inside a mixed pick always score the same against it: that is what makes it a mix.) */
   const closeCall = (r: SolveResult) => r.mine.filter((x) => x.mix < 0.05 && x.vs_their_play >= r.value - CLOSE);
+  /** The bot's pick, as the Pick column has it: one move, or "A (52%) or B (48%)" for a mix. (A toss-up used to name the
+   * three safest options here instead, which were often not the pick at all: 2026-12-24.) */
+  const picksOf = (r: SolveResult) => r.mine.filter((x) => x.mix >= 0.05).sort((a, b) => b.mix - a.mix);
   const headline = (r: SolveResult) => {
-    const t = tossUp(r);
-    if (t.length) return `Toss-up: ${t.map((x) => lineLabel(x.action)).join(' / ')}`;
-    const picks = r.mine.filter((x) => x.mix >= 0.05).sort((a, b) => b.mix - a.mix);
+    const picks = picksOf(r);
     if (!picks.length) return '';
-    if (picks[0].mix >= 0.9) return picks[0].action;
-    return picks.map((x) => `${x.action} ${pct(x.mix)}`).join(' · ');
+    if (picks[0].mix >= 0.9) return lineLabel(picks[0].action);
+    return picks.map((x) => `${lineLabel(x.action)} (${pct(x.mix)})`).join(' or ');
   };
   const theirSeen = theirs.filter((s) => appeared(s, mark(1, s), !!theirActive && baseName(s) === baseName(theirActive)));
 
@@ -3188,9 +3216,13 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
               </span>
               {ssChooser()}
               <div className="sd-summary">{ssSummary()}</div>
-              <button className={'primary ai-main-btn' + (next === 'play' ? ' ai-next' : '')} onClick={() => doPlay()} disabled={playBusy}>
-                {playBusy ? 'Playing…' : 'Play'}
-              </button>
+              {needPivot ? (
+                pivotAsk()
+              ) : (
+                <button className={'primary ai-main-btn' + (next === 'play' ? ' ai-next' : '')} onClick={() => doPlay()} disabled={playBusy}>
+                  {playBusy ? 'Playing…' : 'Play'}
+                </button>
+              )}
             </div>
           )}
           {!singles && (
@@ -3465,37 +3497,6 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
             </>
           ) : (
           <>
-          {needPivot && (
-            <div className="ai-play">
-              <span>
-                {needPivot.kind === 'revive'
-                  ? needPivot.side === 'me'
-                    ? 'Revival Blessing: which of yours comes back?'
-                    : 'Revival Blessing: which of theirs comes back?'
-                  : needPivot.side === 'me'
-                    ? 'Which of yours came in?'
-                    : 'Which of theirs came in?'}
-              </span>
-              {(() => {
-                // your switching move (Flip Turn, U-turn...): Solve scored "<move> -> Switch to X" for each one on the
-                // bench against their likely play, which is the choice the game asks before their move is seen
-                const win: Record<string, number> = {};
-                if (needPivot.side === 'me' && needPivot.kind !== 'revive' && solved) {
-                  const pre = `${needPivot.chosen.__mine} -> Switch to `;
-                  for (const r of solved.mine) if (r.action.startsWith(pre)) win[r.action.slice(pre.length)] = r.vs_their_play;
-                }
-                const best = Object.keys(win).sort((a, b) => win[b] - win[a])[0];
-                return needPivot.options.map((o) => (
-                  <button key={o} className={o === best ? 'on' : ''} title={win[o] != null ? 'Win chance with this one coming in, against their likely play' : undefined}
-                    onClick={() => doPlay({ ...needPivot.chosen, [needPivot.side]: o })}>
-                    {o}
-                    {win[o] != null ? ` ${pct(win[o])}${o === best ? ' ★' : ''}` : ''}
-                  </button>
-                ));
-              })()}
-              <button onClick={() => setNeedPivot(null)}>Cancel</button>
-            </div>
-          )}
           {played && (
             <div className="sdl">
               {played.events.map((e, i) =>
@@ -3555,18 +3556,17 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
               {resultStale(solved.key) && <p className="hint">For the board before your last change{auto ? '; updating…' : '.'}</p>}
               <div className="ai-do">
                 <span className="hint">{solved.endgame ? `Endgame, worked out exactly · ` : ''}Do</span>
-                <strong>{closeCall(solved).length && !tossUp(solved).length ? `Close call: ${headline(solved)}` : headline(solved)}</strong>
+                <strong>{headline(solved)}</strong>
                 <span className="hint">win chance {pct(solved.value)}</span>
-                {tossUp(solved).length > 0 && (
+                {picksOf(solved).length > 1 && (
                   <span className="hint ai-close">
-                    The simulation rates these within {pct(CLOSE)} of each other, so it can't pick between them. Safest first (best worst
-                    case). Go with what you know about this player.
+                    Either is right: the % is how often to pick each, so a good player can't read you. Pick one.
                   </span>
                 )}
-                {closeCall(solved).length > 0 && !tossUp(solved).length && (
+                {closeCall(solved).length > 0 && (
                   <span className="hint ai-close">
-                    Almost as good (within {pct(CLOSE)}): {closeCall(solved).map((x) => x.action).join(', ')}. The simulation can't separate these, so go
-                    with what you know about this player.
+                    Just as good (within {pct(CLOSE)}, the simulation can't tell them apart): {closeCall(solved).map((x) => lineLabel(x.action)).join(', ')}.
+                    Fine to pick one of these instead if you have a read on this player.
                   </span>
                 )}
               </div>

@@ -409,6 +409,12 @@ export default function BattleView(p: Props) {
     const hp = pct > 0 ? Math.max(1, Math.round((pct * max) / 100)) : 0;
     return `${hp}/${max}`;
   };
+  /** Set HP from the bar or a number box. Giving a fainted Pokémon HP back un-faints it: the KO mark stayed on before, so
+   * raising its HP did nothing (2026-12-24). */
+  const setHp = (side: 0 | 1, s: PokemonSet, pct: number) => {
+    p.patchSet(side, s, { hpPercent: pct });
+    if (pct > 0 && p.mark(side, s).ko) p.setMark(side, s, { ko: false });
+  };
   const statBox = (side: 0 | 1, s: PokemonSet | undefined, slot = 0) => {
     const id = slot ? `${side}b` : `${side}`;
     if (!s) return <div className={`bv-stat ${side ? 'opp' : 'me'}`}>{side ? 'Tap the one they send out' : 'Tap your Pokémon that is out'}</div>;
@@ -491,14 +497,14 @@ export default function BattleView(p: Props) {
           </span>
         </div>
         <div className="bv-hprow">
-          <HpBar pct={pct} max={max || undefined} onSet={(n) => p.patchSet(side, s, { hpPercent: n })} />
+          <HpBar pct={pct} max={max || undefined} onSet={(n) => setHp(side, s, n)} />
           {max ? (
             <span className="bv-hptext">
-              <NumBox label="HP" value={Math.max(0, Math.round((pct * max) / 100))} max={max} onSet={(n) => p.patchSet(side, s, { hpPercent: (n / max) * 100 })} />/{max}
+              <NumBox label="HP" value={Math.max(0, Math.round((pct * max) / 100))} max={max} onSet={(n) => setHp(side, s, (n / max) * 100)} />/{max}
             </span>
           ) : (
             <span className="bv-hptext">
-              <NumBox label="HP percent" value={Math.round(pct)} max={100} onSet={(n) => p.patchSet(side, s, { hpPercent: n })} />%
+              <NumBox label="HP percent" value={Math.round(pct)} max={100} onSet={(n) => setHp(side, s, n)} />%
             </span>
           )}
         </div>

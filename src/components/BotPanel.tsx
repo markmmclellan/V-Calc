@@ -1774,6 +1774,16 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
           }),
         );
       })()}
+      {/* the doubles chip, in singles too (it was doubles only: 2026-12-25) */}
+      {moveInfo(sChosen(sd).replace(/ \+ Mega Evolve$/, ''))?.extra && (
+        <button
+          className={'bv-tag' + (outcome[sd].effect ? ' on' : '')}
+          title="Its extra effect happened (flinch, burn, paralysis, stat drop...). Without this the bot takes the usual outcome: a rare effect did not happen"
+          onClick={() => toggleOutcome(sd, 'effect')}
+        >
+          Effect
+        </button>
+      )}
       {STALL_MOVES.has(sChosen(sd).replace(/ \+ Mega Evolve$/, '')) && (
         <button className={'bv-tag' + (outcome[sd].stall_ok ? ' on' : '')} title={STALL_TIP} onClick={() => toggleOutcome(sd, 'stall_ok')}>
           Worked

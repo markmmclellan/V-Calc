@@ -639,6 +639,7 @@ export interface Outcome {
   first?: boolean; // it moved first (a speed tie, or the engine has the speed wrong)
   hits?: number; // how many times its multi-hit move hit (Scale Shot, Triple Axel...); unset: the engine's usual count
   stall_ok?: boolean; // Protect / Endure used again in a row still worked (a 1-in-3: the engine's average luck says it fails)
+  effect?: boolean; // its move's chance effect happened (flinch, burn, stat drop...): average luck leaves out one under 50%
 }
 export const askPlayTurn = (
   team: PokemonSet[],

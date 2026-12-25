@@ -444,33 +444,41 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
     );
   };
   // the move just given: picked (or aimed) once the menus include it
-  const dMoveLater = useRef<{ k: number; move: string } | null>(null);
+  const dMoveLater = useRef<{ k: number; move: string; mega: boolean } | null>(null);
   useEffect(() => {
     const w = dMoveLater.current;
     if (!w || !dOpts) return;
-    const acts = (dOpts.opp[w.k] ?? []).map((o) => parseAct(o)).filter((a) => a.kind === 'move' && a.move === w.move && !a.mega);
+    const all = (dOpts.opp[w.k] ?? []).map((o) => parseAct(o)).filter((a) => a.kind === 'move' && a.move === w.move);
+    if (!all.length) return;
+    // the Mega tick it was given with stays on
+    const mega = w.mega && all.some((a) => a.mega);
+    const acts = all.filter((a) => a.mega === mega);
     if (!acts.length) return;
     dMoveLater.current = null;
+    setDMegaOn((o) => ({ ...o, [`opp${w.k}`]: mega }));
     const targets = [...new Set(acts.map((a) => a.target).filter(Boolean))];
     // the chooser may have gone back to its first step (the menus were sent again): the move is for the one of theirs
     // it was given to, not for whoever the chooser is on now
     const i = dSlots.findIndex((x) => x.side === 'opp' && x.k === w.k);
     if (targets.length > 1) {
       if (i >= 0) setDStep(i);
-      setDAim({ move: w.move, mega: false });
+      setDAim({ move: w.move, mega });
     } else {
-      pickIdx('opp', w.k, { kind: 'move', mega: false, move: w.move, target: acts[0].target });
+      pickIdx('opp', w.k, { kind: 'move', mega, move: w.move, target: acts[0].target });
       setDAim(null);
       if (i >= 0) setDStep(i + 1);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dOpts]);
-  const sMoveLater = useRef<string | null>(null);
+  const sMoveLater = useRef<{ move: string; mega: boolean } | null>(null);
   useEffect(() => {
     const w = sMoveLater.current;
-    if (!w || !singles || !playOpts[1].includes(w)) return;
+    if (!w || !singles || !playOpts[1].includes(w.move)) return;
     sMoveLater.current = null;
-    sPick(1, w);
+    const withMega = `${w.move} + Mega Evolve`;
+    const mega = w.mega && playOpts[1].includes(withMega);
+    setSMega((v) => [v[0], mega]);
+    sPick(1, mega ? withMega : w.move);
   });
   const sdChooser = () => {
     if (!dOpts || !dPick) return null;
@@ -561,10 +569,17 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
             );
           })}
         </div>
-        {side === 'opp' && otherMoves(whoSet, (name) => (dMoveLater.current = { k, move: name }))}
+        {side === 'opp' && otherMoves(whoSet, (name) => (dMoveLater.current = { k, move: name, mega }))}
         {canMega && (
           <label className="check sd-mega">
-            <input type="checkbox" checked={mega} onChange={(e) => setDMegaOn((o) => ({ ...o, [key]: e.target.checked }))} />
+            <input type="checkbox" checked={mega} onChange={(e) => {
+              const on = e.target.checked;
+              setDMegaOn((o) => ({ ...o, [key]: on }));
+              // the move already picked follows the tick (same target)
+              const now = list.find((o) => o.index === dPick[side][k]);
+              const a = now && parseAct(now);
+              if (a && a.kind === 'move' && acts.some((x) => x.kind === 'move' && x.move === a.move && x.mega === on)) pickIdx(side, k, { kind: 'move', mega: on, move: a.move, target: a.target });
+            }} />
             Mega Evolve
           </label>
         )}
@@ -1449,7 +1464,9 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
       !mark(1, theirActive).mega &&
       !teams[1].sets.some((s) => s.species && mark(1, s).mega) &&
       (baseName(theirActive) !== theirActive.species || /ite( [XYZ])?$/.test(theirActive.item));
-    if (theirActive && theirMega) for (const m of theirActive.moves) if (m) add(theirOpts, `${m} + Mega Evolve`);
+    // every move on the menu, the bot's extra ones too: with only the entered four, the Mega tick was dropped without a
+    // word on any other move (their Lucario's Mega + Vacuum Wave, 2026-12-25)
+    if (theirMega) for (const m of [...theirOpts]) if (!m.endsWith(' + Mega Evolve') && !m.startsWith('Switch to ')) add(theirOpts, `${m} + Mega Evolve`);
     for (const s of teams[1].sets) if (theirActive && s.species && baseName(s) !== baseName(theirActive) && !mark(1, s).ko) add(theirOpts, 'Switch to ' + baseName(s));
     return [myOpts, theirOpts];
   })();
@@ -1554,10 +1571,17 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
             );
           })}
         </div>
-        {sd === 1 && otherMoves(who, (name) => (sMoveLater.current = name))}
+        {sd === 1 && otherMoves(who, (name) => (sMoveLater.current = { move: name, mega }))}
         {canMega && (
           <label className="check sd-mega">
-            <input type="checkbox" checked={mega} onChange={(e) => setSMega((v) => (sd === 0 ? [e.target.checked, v[1]] : [v[0], e.target.checked]))} />
+            <input type="checkbox" checked={mega} onChange={(e) => {
+              const on = e.target.checked;
+              setSMega((v) => (sd === 0 ? [on, v[1]] : [v[0], on]));
+              // the move already picked (or suggested) follows the tick: it kept its old Mega until tapped again
+              const m = cur.replace(/ \+ Mega Evolve$/, '');
+              const label = on ? `${m} + Mega Evolve` : m;
+              if (m && !m.startsWith('Switch to ') && opts.includes(label)) setPlayChoice((c) => (sd === 0 ? [label, c[1]] : [c[0], label]));
+            }} />
             Mega Evolve
           </label>
         )}
@@ -2834,13 +2858,12 @@ export default function BotPanel({ open, teams, setTeams: setTeamsRaw, field, se
           if (!kept) {
             setDStep(0);
             setDAim(null);
-            setDMegaOn({});
-          } else {
-            const m: Record<string, boolean> = {};
-            for (const side of ['me', 'opp'] as const)
-              for (const k of [0, 1]) if (o[side][k].find((x) => x.index === pick[side][k])?.action.startsWith('Mega + ')) m[`${side}${k}`] = true;
-            setDMegaOn(m);
           }
+          // the Mega boxes show what is picked, on fresh suggestions too (they started unticked on a Mega move)
+          const m: Record<string, boolean> = {};
+          for (const side of ['me', 'opp'] as const)
+            for (const k of [0, 1]) if (o[side][k].find((x) => x.index === pick[side][k])?.action.startsWith('Mega + ')) m[`${side}${k}`] = true;
+          setDMegaOn(m);
           setDPivot({ me: dTurnResNow.current?.pivot?.options[0]?.species ?? '', opp: '' });
         })
         .catch(() => undefined);

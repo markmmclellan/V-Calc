@@ -57,6 +57,8 @@ function version(): string {
 
 export default defineConfig({
   plugins: [react(), refreshEndpoint()],
+  // the TypeScript source wins over a compiled .js left beside it: strays from 2026-12-13 were built into the local copy
+  resolve: { extensions: ['.tsx', '.ts', '.mjs', '.js', '.mts', '.jsx', '.json'] },
   base: './',
   // shown in the footer so you can tell which deploy you're looking at
   define: {
